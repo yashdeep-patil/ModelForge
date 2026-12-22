@@ -1,0 +1,129 @@
+{
+  "baseline": {
+    "feature_matrix": {
+      "columns": 1,
+      "kind": "constant_ones"
+    },
+    "fold_results": [
+      {
+        "fold": 0,
+        "metrics": {
+          "accuracy": 0.6263736263736264,
+          "balanced_accuracy": 0.5,
+          "macro_f1": 0.38513513513513514,
+          "macro_precision": 0.3131868131868132,
+          "macro_recall": 0.5
+        },
+        "predicted_class": "B"
+      },
+      {
+        "fold": 1,
+        "metrics": {
+          "accuracy": 0.6263736263736264,
+          "balanced_accuracy": 0.5,
+          "macro_f1": 0.38513513513513514,
+          "macro_precision": 0.3131868131868132,
+          "macro_recall": 0.5
+        },
+        "predicted_class": "B"
+      },
+      {
+        "fold": 2,
+        "metrics": {
+          "accuracy": 0.6263736263736264,
+          "balanced_accuracy": 0.5,
+          "macro_f1": 0.38513513513513514,
+          "macro_precision": 0.3131868131868132,
+          "macro_recall": 0.5
+        },
+        "predicted_class": "B"
+      },
+      {
+        "fold": 3,
+        "metrics": {
+          "accuracy": 0.6263736263736264,
+          "balanced_accuracy": 0.5,
+          "macro_f1": 0.38513513513513514,
+          "macro_precision": 0.3131868131868132,
+          "macro_recall": 0.5
+        },
+        "predicted_class": "B"
+      },
+      {
+        "fold": 4,
+        "metrics": {
+          "accuracy": 0.6263736263736264,
+          "balanced_accuracy": 0.5,
+          "macro_f1": 0.38513513513513514,
+          "macro_precision": 0.3131868131868132,
+          "macro_recall": 0.5
+        },
+        "predicted_class": "B"
+      }
+    ],
+    "metrics": {
+      "accuracy": {
+        "mean": 0.6263736263736264,
+        "std": 0.0
+      },
+      "balanced_accuracy": {
+        "mean": 0.5,
+        "std": 0.0
+      },
+      "macro_f1": {
+        "mean": 0.38513513513513514,
+        "std": 0.0
+      },
+      "macro_precision": {
+        "mean": 0.3131868131868132,
+        "std": 0.0
+      },
+      "macro_recall": {
+        "mean": 0.5,
+        "std": 0.0
+      }
+    },
+    "model": {
+      "name": "DummyClassifier",
+      "strategy": "most_frequent"
+    },
+    "training_time_seconds": 0.06913950000307523
+  },
+  "configuration": {
+    "cv_folds": 5,
+    "holdout_fraction": 0.2,
+    "max_columns": 100,
+    "max_csv_bytes": 20971520,
+    "max_rows": 100000,
+    "random_seed": 42
+  },
+  "cv_fold_hash": "d71486d878b7f7adb7cadb1125498b77bfbb5904b9d390e93047d3fc0a606929",
+  "dataset_hash": "f0c6e9cfd6530335cdc3fc48c3352a9a4b98dbb279c968e9955620d5c18ab71a",
+  "dataset_name": "wdbc",
+  "dependency_versions": {
+    "modelforge": "0.1.0",
+    "numpy": "1.26.4",
+    "pandas": "2.2.3",
+    "python": "3.12.10",
+    "scikit_learn": "1.7.2"
+  },
+  "development": {
+    "class_counts": {
+      "B": 285,
+      "M": 170
+    },
+    "rows": 455
+  },
+  "fold_manifest": "wdbc_f0c6e9cfd653_522968664eaa.folds.json",
+  "git_commit": "725cdc64bb2e201da9614436fdfb17252d83a35b",
+  "holdout": {
+    "class_counts": {
+      "B": 72,
+      "M": 42
+    },
+    "rows": 114,
+    "used_for_model_selection": false
+  },
+  "report_version": 1,
+  "split_hash": "522968664eaafaa08fe3b0bd93982a5cc37f21ddf62973d310ad39086a224c8f"
+}

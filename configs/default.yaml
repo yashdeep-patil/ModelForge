@@ -1,0 +1,6 @@
+random_seed: 42
+holdout_fraction: 0.20
+cv_folds: 5
+max_csv_bytes: 20971520
+max_rows: 100000
+max_columns: 100
