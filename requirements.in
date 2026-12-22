@@ -1,0 +1,17 @@
+numpy==1.26.4
+pandas==2.2.3
+scipy==1.15.3
+scikit-learn==1.7.2
+xgboost-cpu==3.1.1
+joblib==1.5.2
+mlflow==3.5.1
+SQLAlchemy<2.1
+fastapi==0.121.3
+uvicorn==0.38.0
+pydantic==2.12.4
+python-multipart==0.0.20
+streamlit==1.51.0
+httpx==0.28.1
+ucimlrepo==0.0.7
+PyYAML==6.0.2
+pytest==8.4.2

@@ -4,3 +4,31 @@ best_model.pkl
 .ipynb_checkpoints/
 .streamlit/
 .venv/
+.venv312/
+.env
+
+# Python build and test caches
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Runtime state and experiment tracking
+*.log
+runtime/
+mlruns/
+
+# Local data, private reports, and generated model artifacts
+data/raw/
+data/processed/
+reports/private/
+reports/*.private.*
+artifacts/
+models/
+*.joblib
+*.pkl
