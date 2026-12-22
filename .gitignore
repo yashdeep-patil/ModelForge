@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+best_model.pkl
+.ipynb_checkpoints/
+.streamlit/
+.venv/
