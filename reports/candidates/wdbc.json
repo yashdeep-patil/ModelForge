@@ -3,7 +3,7 @@
     "logistic_regression": {
       "folds": [
         {
-          "fit_seconds": 0.0930000000007567,
+          "fit_seconds": 0.2969999999986612,
           "fold": 0,
           "metrics": {
             "accuracy": 0.9560439560439561,
@@ -11,10 +11,82 @@
             "macro_f1": 0.9518008474576272,
             "macro_precision": 0.9672131147540983,
             "macro_recall": 0.9411764705882353
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "numeric": {
+                "columns": [
+                  "radius1",
+                  "texture1",
+                  "perimeter1",
+                  "area1",
+                  "smoothness1",
+                  "compactness1",
+                  "concavity1",
+                  "concave_points1",
+                  "symmetry1",
+                  "fractal_dimension1",
+                  "radius2",
+                  "texture2",
+                  "perimeter2",
+                  "area2",
+                  "smoothness2",
+                  "compactness2",
+                  "concavity2",
+                  "concave_points2",
+                  "symmetry2",
+                  "fractal_dimension2",
+                  "radius3",
+                  "texture3",
+                  "perimeter3",
+                  "area3",
+                  "smoothness3",
+                  "compactness3",
+                  "concavity3",
+                  "concave_points3",
+                  "symmetry3",
+                  "fractal_dimension3"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.06300000000192085,
+          "fit_seconds": 0.046999999998661224,
           "fold": 1,
           "metrics": {
             "accuracy": 0.967032967032967,
@@ -22,10 +94,82 @@
             "macro_f1": 0.9649865332820315,
             "macro_precision": 0.9624999999999999,
             "macro_recall": 0.967750257997936
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "numeric": {
+                "columns": [
+                  "radius1",
+                  "texture1",
+                  "perimeter1",
+                  "area1",
+                  "smoothness1",
+                  "compactness1",
+                  "concavity1",
+                  "concave_points1",
+                  "symmetry1",
+                  "fractal_dimension1",
+                  "radius2",
+                  "texture2",
+                  "perimeter2",
+                  "area2",
+                  "smoothness2",
+                  "compactness2",
+                  "concavity2",
+                  "concave_points2",
+                  "symmetry2",
+                  "fractal_dimension2",
+                  "radius3",
+                  "texture3",
+                  "perimeter3",
+                  "area3",
+                  "smoothness3",
+                  "compactness3",
+                  "concavity3",
+                  "concave_points3",
+                  "symmetry3",
+                  "fractal_dimension3"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.04700000000593718,
+          "fit_seconds": 0.046999999998661224,
           "fold": 2,
           "metrics": {
             "accuracy": 1.0,
@@ -33,10 +177,82 @@
             "macro_f1": 1.0,
             "macro_precision": 1.0,
             "macro_recall": 1.0
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "numeric": {
+                "columns": [
+                  "radius1",
+                  "texture1",
+                  "perimeter1",
+                  "area1",
+                  "smoothness1",
+                  "compactness1",
+                  "concavity1",
+                  "concave_points1",
+                  "symmetry1",
+                  "fractal_dimension1",
+                  "radius2",
+                  "texture2",
+                  "perimeter2",
+                  "area2",
+                  "smoothness2",
+                  "compactness2",
+                  "concavity2",
+                  "concave_points2",
+                  "symmetry2",
+                  "fractal_dimension2",
+                  "radius3",
+                  "texture3",
+                  "perimeter3",
+                  "area3",
+                  "smoothness3",
+                  "compactness3",
+                  "concavity3",
+                  "concave_points3",
+                  "symmetry3",
+                  "fractal_dimension3"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.0319999999992433,
+          "fit_seconds": 0.046000000002095476,
           "fold": 3,
           "metrics": {
             "accuracy": 0.978021978021978,
@@ -44,10 +260,82 @@
             "macro_f1": 0.9762277951933125,
             "macro_precision": 0.9830508474576272,
             "macro_recall": 0.9705882352941176
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "numeric": {
+                "columns": [
+                  "radius1",
+                  "texture1",
+                  "perimeter1",
+                  "area1",
+                  "smoothness1",
+                  "compactness1",
+                  "concavity1",
+                  "concave_points1",
+                  "symmetry1",
+                  "fractal_dimension1",
+                  "radius2",
+                  "texture2",
+                  "perimeter2",
+                  "area2",
+                  "smoothness2",
+                  "compactness2",
+                  "concavity2",
+                  "concave_points2",
+                  "symmetry2",
+                  "fractal_dimension2",
+                  "radius3",
+                  "texture3",
+                  "perimeter3",
+                  "area3",
+                  "smoothness3",
+                  "compactness3",
+                  "concavity3",
+                  "concave_points3",
+                  "symmetry3",
+                  "fractal_dimension3"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.046000000002095476,
+          "fit_seconds": 0.04700000000593718,
           "fold": 4,
           "metrics": {
             "accuracy": 0.967032967032967,
@@ -55,6 +343,78 @@
             "macro_f1": 0.9649865332820315,
             "macro_precision": 0.9624999999999999,
             "macro_recall": 0.967750257997936
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "numeric": {
+                "columns": [
+                  "radius1",
+                  "texture1",
+                  "perimeter1",
+                  "area1",
+                  "smoothness1",
+                  "compactness1",
+                  "concavity1",
+                  "concave_points1",
+                  "symmetry1",
+                  "fractal_dimension1",
+                  "radius2",
+                  "texture2",
+                  "perimeter2",
+                  "area2",
+                  "smoothness2",
+                  "compactness2",
+                  "concavity2",
+                  "concave_points2",
+                  "symmetry2",
+                  "fractal_dimension2",
+                  "radius3",
+                  "texture3",
+                  "perimeter3",
+                  "area3",
+                  "smoothness3",
+                  "compactness3",
+                  "concavity3",
+                  "concave_points3",
+                  "symmetry3",
+                  "fractal_dimension3"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         }
       ],
@@ -80,12 +440,29 @@
           "std": 0.018653518404787583
         }
       },
+      "parameters": {
+        "C": 1.0,
+        "class_weight": null,
+        "dual": false,
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "l1_ratio": null,
+        "max_iter": 1000,
+        "multi_class": "deprecated",
+        "n_jobs": null,
+        "penalty": "l2",
+        "random_state": 42,
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "verbose": 0,
+        "warm_start": false
+      },
       "status": "completed"
     },
     "random_forest": {
       "folds": [
         {
-          "fit_seconds": 0.8590000000040163,
+          "fit_seconds": 0.7649999999994179,
           "fold": 0,
           "metrics": {
             "accuracy": 0.9560439560439561,
@@ -93,10 +470,82 @@
             "macro_f1": 0.952455590386625,
             "macro_precision": 0.9589512711864407,
             "macro_recall": 0.947110423116615
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "numeric": {
+                "columns": [
+                  "radius1",
+                  "texture1",
+                  "perimeter1",
+                  "area1",
+                  "smoothness1",
+                  "compactness1",
+                  "concavity1",
+                  "concave_points1",
+                  "symmetry1",
+                  "fractal_dimension1",
+                  "radius2",
+                  "texture2",
+                  "perimeter2",
+                  "area2",
+                  "smoothness2",
+                  "compactness2",
+                  "concavity2",
+                  "concave_points2",
+                  "symmetry2",
+                  "fractal_dimension2",
+                  "radius3",
+                  "texture3",
+                  "perimeter3",
+                  "area3",
+                  "smoothness3",
+                  "compactness3",
+                  "concavity3",
+                  "concave_points3",
+                  "symmetry3",
+                  "fractal_dimension3"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.7189999999973224,
+          "fit_seconds": 0.5469999999986612,
           "fold": 1,
           "metrics": {
             "accuracy": 0.989010989010989,
@@ -104,10 +553,82 @@
             "macro_f1": 0.9883288444273439,
             "macro_precision": 0.9857142857142858,
             "macro_recall": 0.9912280701754386
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "numeric": {
+                "columns": [
+                  "radius1",
+                  "texture1",
+                  "perimeter1",
+                  "area1",
+                  "smoothness1",
+                  "compactness1",
+                  "concavity1",
+                  "concave_points1",
+                  "symmetry1",
+                  "fractal_dimension1",
+                  "radius2",
+                  "texture2",
+                  "perimeter2",
+                  "area2",
+                  "smoothness2",
+                  "compactness2",
+                  "concavity2",
+                  "concave_points2",
+                  "symmetry2",
+                  "fractal_dimension2",
+                  "radius3",
+                  "texture3",
+                  "perimeter3",
+                  "area3",
+                  "smoothness3",
+                  "compactness3",
+                  "concavity3",
+                  "concave_points3",
+                  "symmetry3",
+                  "fractal_dimension3"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.8910000000032596,
+          "fit_seconds": 0.6100000000005821,
           "fold": 2,
           "metrics": {
             "accuracy": 0.945054945054945,
@@ -115,10 +636,82 @@
             "macro_f1": 0.9401709401709402,
             "macro_precision": 0.9505376344086022,
             "macro_recall": 0.9324045407636739
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "numeric": {
+                "columns": [
+                  "radius1",
+                  "texture1",
+                  "perimeter1",
+                  "area1",
+                  "smoothness1",
+                  "compactness1",
+                  "concavity1",
+                  "concave_points1",
+                  "symmetry1",
+                  "fractal_dimension1",
+                  "radius2",
+                  "texture2",
+                  "perimeter2",
+                  "area2",
+                  "smoothness2",
+                  "compactness2",
+                  "concavity2",
+                  "concave_points2",
+                  "symmetry2",
+                  "fractal_dimension2",
+                  "radius3",
+                  "texture3",
+                  "perimeter3",
+                  "area3",
+                  "smoothness3",
+                  "compactness3",
+                  "concavity3",
+                  "concave_points3",
+                  "symmetry3",
+                  "fractal_dimension3"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.9069999999992433,
+          "fit_seconds": 0.5470000000059372,
           "fold": 3,
           "metrics": {
             "accuracy": 0.967032967032967,
@@ -126,10 +719,82 @@
             "macro_f1": 0.9649865332820315,
             "macro_precision": 0.9624999999999999,
             "macro_recall": 0.967750257997936
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "numeric": {
+                "columns": [
+                  "radius1",
+                  "texture1",
+                  "perimeter1",
+                  "area1",
+                  "smoothness1",
+                  "compactness1",
+                  "concavity1",
+                  "concave_points1",
+                  "symmetry1",
+                  "fractal_dimension1",
+                  "radius2",
+                  "texture2",
+                  "perimeter2",
+                  "area2",
+                  "smoothness2",
+                  "compactness2",
+                  "concavity2",
+                  "concave_points2",
+                  "symmetry2",
+                  "fractal_dimension2",
+                  "radius3",
+                  "texture3",
+                  "perimeter3",
+                  "area3",
+                  "smoothness3",
+                  "compactness3",
+                  "concavity3",
+                  "concave_points3",
+                  "symmetry3",
+                  "fractal_dimension3"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.5940000000045984,
+          "fit_seconds": 0.5619999999980791,
           "fold": 4,
           "metrics": {
             "accuracy": 0.967032967032967,
@@ -137,6 +802,78 @@
             "macro_f1": 0.9645684620376379,
             "macro_precision": 0.9676071055381401,
             "macro_recall": 0.9618163054695562
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "numeric": {
+                "columns": [
+                  "radius1",
+                  "texture1",
+                  "perimeter1",
+                  "area1",
+                  "smoothness1",
+                  "compactness1",
+                  "concavity1",
+                  "concave_points1",
+                  "symmetry1",
+                  "fractal_dimension1",
+                  "radius2",
+                  "texture2",
+                  "perimeter2",
+                  "area2",
+                  "smoothness2",
+                  "compactness2",
+                  "concavity2",
+                  "concave_points2",
+                  "symmetry2",
+                  "fractal_dimension2",
+                  "radius3",
+                  "texture3",
+                  "perimeter3",
+                  "area3",
+                  "smoothness3",
+                  "compactness3",
+                  "concavity3",
+                  "concave_points3",
+                  "symmetry3",
+                  "fractal_dimension3"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         }
       ],
@@ -162,12 +899,33 @@
           "std": 0.019830225536017397
         }
       },
+      "parameters": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "class_weight": null,
+        "criterion": "gini",
+        "max_depth": 15,
+        "max_features": "sqrt",
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 1,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 100,
+        "n_jobs": 2,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
       "status": "completed"
     },
     "xgboost": {
       "folds": [
         {
-          "fit_seconds": 0.1569999999992433,
+          "fit_seconds": 0.3600000000005821,
           "fold": 0,
           "metrics": {
             "accuracy": 0.9560439560439561,
@@ -175,10 +933,82 @@
             "macro_f1": 0.9530443756449949,
             "macro_precision": 0.9530443756449949,
             "macro_recall": 0.9530443756449949
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "numeric": {
+                "columns": [
+                  "radius1",
+                  "texture1",
+                  "perimeter1",
+                  "area1",
+                  "smoothness1",
+                  "compactness1",
+                  "concavity1",
+                  "concave_points1",
+                  "symmetry1",
+                  "fractal_dimension1",
+                  "radius2",
+                  "texture2",
+                  "perimeter2",
+                  "area2",
+                  "smoothness2",
+                  "compactness2",
+                  "concavity2",
+                  "concave_points2",
+                  "symmetry2",
+                  "fractal_dimension2",
+                  "radius3",
+                  "texture3",
+                  "perimeter3",
+                  "area3",
+                  "smoothness3",
+                  "compactness3",
+                  "concavity3",
+                  "concave_points3",
+                  "symmetry3",
+                  "fractal_dimension3"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.18800000000192085,
+          "fit_seconds": 0.17199999999866122,
           "fold": 1,
           "metrics": {
             "accuracy": 0.978021978021978,
@@ -186,10 +1016,82 @@
             "macro_f1": 0.9767857142857143,
             "macro_precision": 0.9722222222222222,
             "macro_recall": 0.9824561403508771
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "numeric": {
+                "columns": [
+                  "radius1",
+                  "texture1",
+                  "perimeter1",
+                  "area1",
+                  "smoothness1",
+                  "compactness1",
+                  "concavity1",
+                  "concave_points1",
+                  "symmetry1",
+                  "fractal_dimension1",
+                  "radius2",
+                  "texture2",
+                  "perimeter2",
+                  "area2",
+                  "smoothness2",
+                  "compactness2",
+                  "concavity2",
+                  "concave_points2",
+                  "symmetry2",
+                  "fractal_dimension2",
+                  "radius3",
+                  "texture3",
+                  "perimeter3",
+                  "area3",
+                  "smoothness3",
+                  "compactness3",
+                  "concavity3",
+                  "concave_points3",
+                  "symmetry3",
+                  "fractal_dimension3"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.2190000000045984,
+          "fit_seconds": 0.2649999999994179,
           "fold": 2,
           "metrics": {
             "accuracy": 0.9560439560439561,
@@ -197,10 +1099,82 @@
             "macro_f1": 0.952455590386625,
             "macro_precision": 0.9589512711864407,
             "macro_recall": 0.947110423116615
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "numeric": {
+                "columns": [
+                  "radius1",
+                  "texture1",
+                  "perimeter1",
+                  "area1",
+                  "smoothness1",
+                  "compactness1",
+                  "concavity1",
+                  "concave_points1",
+                  "symmetry1",
+                  "fractal_dimension1",
+                  "radius2",
+                  "texture2",
+                  "perimeter2",
+                  "area2",
+                  "smoothness2",
+                  "compactness2",
+                  "concavity2",
+                  "concave_points2",
+                  "symmetry2",
+                  "fractal_dimension2",
+                  "radius3",
+                  "texture3",
+                  "perimeter3",
+                  "area3",
+                  "smoothness3",
+                  "compactness3",
+                  "concavity3",
+                  "concave_points3",
+                  "symmetry3",
+                  "fractal_dimension3"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.1870000000053551,
+          "fit_seconds": 0.1559999999954016,
           "fold": 3,
           "metrics": {
             "accuracy": 0.967032967032967,
@@ -208,10 +1182,82 @@
             "macro_f1": 0.9649865332820315,
             "macro_precision": 0.9624999999999999,
             "macro_recall": 0.967750257997936
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "numeric": {
+                "columns": [
+                  "radius1",
+                  "texture1",
+                  "perimeter1",
+                  "area1",
+                  "smoothness1",
+                  "compactness1",
+                  "concavity1",
+                  "concave_points1",
+                  "symmetry1",
+                  "fractal_dimension1",
+                  "radius2",
+                  "texture2",
+                  "perimeter2",
+                  "area2",
+                  "smoothness2",
+                  "compactness2",
+                  "concavity2",
+                  "concave_points2",
+                  "symmetry2",
+                  "fractal_dimension2",
+                  "radius3",
+                  "texture3",
+                  "perimeter3",
+                  "area3",
+                  "smoothness3",
+                  "compactness3",
+                  "concavity3",
+                  "concave_points3",
+                  "symmetry3",
+                  "fractal_dimension3"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.18699999999807915,
+          "fit_seconds": 0.25,
           "fold": 4,
           "metrics": {
             "accuracy": 0.989010989010989,
@@ -219,6 +1265,78 @@
             "macro_f1": 0.9881894873458793,
             "macro_precision": 0.9913793103448276,
             "macro_recall": 0.9852941176470589
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "numeric": {
+                "columns": [
+                  "radius1",
+                  "texture1",
+                  "perimeter1",
+                  "area1",
+                  "smoothness1",
+                  "compactness1",
+                  "concavity1",
+                  "concave_points1",
+                  "symmetry1",
+                  "fractal_dimension1",
+                  "radius2",
+                  "texture2",
+                  "perimeter2",
+                  "area2",
+                  "smoothness2",
+                  "compactness2",
+                  "concavity2",
+                  "concave_points2",
+                  "symmetry2",
+                  "fractal_dimension2",
+                  "radius3",
+                  "texture3",
+                  "perimeter3",
+                  "area3",
+                  "smoothness3",
+                  "compactness3",
+                  "concavity3",
+                  "concave_points3",
+                  "symmetry3",
+                  "fractal_dimension3"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         }
       ],
@@ -244,16 +1362,90 @@
           "std": 0.015260397991833185
         }
       },
+      "parameters": {
+        "base_score": null,
+        "booster": null,
+        "callbacks": null,
+        "colsample_bylevel": null,
+        "colsample_bynode": null,
+        "colsample_bytree": null,
+        "device": "cpu",
+        "early_stopping_rounds": null,
+        "enable_categorical": false,
+        "eval_metric": null,
+        "feature_types": null,
+        "feature_weights": null,
+        "gamma": null,
+        "grow_policy": null,
+        "importance_type": null,
+        "interaction_constraints": null,
+        "learning_rate": 0.1,
+        "max_bin": null,
+        "max_cat_threshold": null,
+        "max_cat_to_onehot": null,
+        "max_delta_step": null,
+        "max_depth": 5,
+        "max_leaves": null,
+        "min_child_weight": null,
+        "missing": {
+          "__float__": "nan"
+        },
+        "monotone_constraints": null,
+        "multi_strategy": null,
+        "n_estimators": 100,
+        "n_jobs": 2,
+        "num_parallel_tree": null,
+        "objective": "binary:logistic",
+        "random_state": 42,
+        "reg_alpha": null,
+        "reg_lambda": null,
+        "sampling_method": null,
+        "scale_pos_weight": null,
+        "subsample": null,
+        "tree_method": "hist",
+        "validate_parameters": null,
+        "verbosity": null
+      },
       "status": "completed"
     }
   },
+  "configuration": {
+    "cv_folds": 5,
+    "holdout_fraction": 0.2,
+    "max_columns": 100,
+    "max_csv_bytes": 20971520,
+    "max_rows": 100000,
+    "random_seed": 42
+  },
+  "configuration_hash": "e2df2eab1cf06b8688ef2415ac59741a1fdb4358ef5bedba6fb31a5f29bd0f8f",
   "cv_fold_hash": "d71486d878b7f7adb7cadb1125498b77bfbb5904b9d390e93047d3fc0a606929",
   "dataset_hash": "f0c6e9cfd6530335cdc3fc48c3352a9a4b98dbb279c968e9955620d5c18ab71a",
   "deadline_seconds": 600,
-  "elapsed_seconds": 6.437000000005355,
+  "elapsed_seconds": 6.155999999995402,
   "label_mapping": [
     "B",
     "M"
   ],
+  "provenance": {
+    "dependency_versions": {
+      "PyYAML": "6.0.2",
+      "numpy": "1.26.4",
+      "pandas": "2.2.3",
+      "python": "3.12.10",
+      "scikit-learn": "1.7.2",
+      "scipy": "1.15.3",
+      "threadpoolctl": "3.8.0",
+      "xgboost-cpu": "3.1.1"
+    },
+    "git_commit": "b4440209bcc771ce09b79576f14bafecaa36fe45",
+    "git_dirty": true,
+    "source_sha256": {
+      "configs/default.yaml": "662b19a9fbbc62eca013f1e03563c1ba16f869dc1117fcced433a1d02c87d9a3",
+      "scripts/run_candidates.py": "190b39d0f7f17d8da74ab0209378475f76c65a0c4e5bd3f5f093207eacf614c4",
+      "src/modelforge/data.py": "f40ca66d5fc68f4432d704bb1abadf625f7108862b8acd28b6ae9a40fc81e36e",
+      "src/modelforge/preprocess.py": "e3e45395f966f7c895c212732bf228c46028e85aa113d59bfc2d2eddceed2f9c",
+      "src/modelforge/split.py": "14b237acf028758b888547e5a40139c1bc6cca381c8daa7f47b4d547957f8f42"
+    }
+  },
   "split_hash": "522968664eaafaa08fe3b0bd93982a5cc37f21ddf62973d310ad39086a224c8f"
 }

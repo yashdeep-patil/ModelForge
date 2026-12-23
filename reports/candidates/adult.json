@@ -3,7 +3,7 @@
     "logistic_regression": {
       "folds": [
         {
-          "fit_seconds": 1.4530000000013388,
+          "fit_seconds": 0.875,
           "fold": 0,
           "metrics": {
             "accuracy": 0.8532991672005125,
@@ -11,10 +11,114 @@
             "macro_f1": 0.7855022003562304,
             "macro_precision": 0.80835066792376,
             "macro_recall": 0.769202327952593
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "categorical": {
+                "columns": [
+                  "workclass",
+                  "education",
+                  "marital-status",
+                  "occupation",
+                  "relationship",
+                  "race",
+                  "sex",
+                  "native-country"
+                ],
+                "steps": [
+                  {
+                    "class": "FunctionTransformer",
+                    "name": "to_object",
+                    "parameters": {
+                      "accept_sparse": false,
+                      "check_inverse": true,
+                      "feature_names_out": "one-to-one",
+                      "func": "_categorical_to_object",
+                      "inv_kw_args": null,
+                      "inverse_func": null,
+                      "kw_args": null,
+                      "validate": false
+                    }
+                  },
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "most_frequent"
+                    }
+                  },
+                  {
+                    "class": "OneHotEncoder",
+                    "name": "onehot",
+                    "parameters": {
+                      "categories": "auto",
+                      "drop": null,
+                      "dtype": "float64",
+                      "feature_name_combiner": "concat",
+                      "handle_unknown": "ignore",
+                      "max_categories": null,
+                      "min_frequency": null,
+                      "sparse_output": true
+                    }
+                  }
+                ]
+              },
+              "numeric": {
+                "columns": [
+                  "age",
+                  "fnlwgt",
+                  "education-num",
+                  "capital-gain",
+                  "capital-loss",
+                  "hours-per-week"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.7190000000045984,
+          "fit_seconds": 0.7180000000007567,
           "fold": 1,
           "metrics": {
             "accuracy": 0.8540679051889815,
@@ -22,10 +126,114 @@
             "macro_f1": 0.7839694915633987,
             "macro_precision": 0.8122080598892691,
             "macro_recall": 0.7650222951266673
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "categorical": {
+                "columns": [
+                  "workclass",
+                  "education",
+                  "marital-status",
+                  "occupation",
+                  "relationship",
+                  "race",
+                  "sex",
+                  "native-country"
+                ],
+                "steps": [
+                  {
+                    "class": "FunctionTransformer",
+                    "name": "to_object",
+                    "parameters": {
+                      "accept_sparse": false,
+                      "check_inverse": true,
+                      "feature_names_out": "one-to-one",
+                      "func": "_categorical_to_object",
+                      "inv_kw_args": null,
+                      "inverse_func": null,
+                      "kw_args": null,
+                      "validate": false
+                    }
+                  },
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "most_frequent"
+                    }
+                  },
+                  {
+                    "class": "OneHotEncoder",
+                    "name": "onehot",
+                    "parameters": {
+                      "categories": "auto",
+                      "drop": null,
+                      "dtype": "float64",
+                      "feature_name_combiner": "concat",
+                      "handle_unknown": "ignore",
+                      "max_categories": null,
+                      "min_frequency": null,
+                      "sparse_output": true
+                    }
+                  }
+                ]
+              },
+              "numeric": {
+                "columns": [
+                  "age",
+                  "fnlwgt",
+                  "education-num",
+                  "capital-gain",
+                  "capital-loss",
+                  "hours-per-week"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.7810000000026776,
+          "fit_seconds": 0.9219999999986612,
           "fold": 2,
           "metrics": {
             "accuracy": 0.8554772581678411,
@@ -33,10 +241,114 @@
             "macro_f1": 0.7859170015366052,
             "macro_precision": 0.8146477290329389,
             "macro_recall": 0.7666824822665107
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "categorical": {
+                "columns": [
+                  "workclass",
+                  "education",
+                  "marital-status",
+                  "occupation",
+                  "relationship",
+                  "race",
+                  "sex",
+                  "native-country"
+                ],
+                "steps": [
+                  {
+                    "class": "FunctionTransformer",
+                    "name": "to_object",
+                    "parameters": {
+                      "accept_sparse": false,
+                      "check_inverse": true,
+                      "feature_names_out": "one-to-one",
+                      "func": "_categorical_to_object",
+                      "inv_kw_args": null,
+                      "inverse_func": null,
+                      "kw_args": null,
+                      "validate": false
+                    }
+                  },
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "most_frequent"
+                    }
+                  },
+                  {
+                    "class": "OneHotEncoder",
+                    "name": "onehot",
+                    "parameters": {
+                      "categories": "auto",
+                      "drop": null,
+                      "dtype": "float64",
+                      "feature_name_combiner": "concat",
+                      "handle_unknown": "ignore",
+                      "max_categories": null,
+                      "min_frequency": null,
+                      "sparse_output": true
+                    }
+                  }
+                ]
+              },
+              "numeric": {
+                "columns": [
+                  "age",
+                  "fnlwgt",
+                  "education-num",
+                  "capital-gain",
+                  "capital-loss",
+                  "hours-per-week"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.8129999999946449,
+          "fit_seconds": 0.8280000000013388,
           "fold": 3,
           "metrics": {
             "accuracy": 0.8431774503523383,
@@ -44,10 +356,114 @@
             "macro_f1": 0.771423764279734,
             "macro_precision": 0.7917330367493898,
             "macro_recall": 0.7567631075615879
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "categorical": {
+                "columns": [
+                  "workclass",
+                  "education",
+                  "marital-status",
+                  "occupation",
+                  "relationship",
+                  "race",
+                  "sex",
+                  "native-country"
+                ],
+                "steps": [
+                  {
+                    "class": "FunctionTransformer",
+                    "name": "to_object",
+                    "parameters": {
+                      "accept_sparse": false,
+                      "check_inverse": true,
+                      "feature_names_out": "one-to-one",
+                      "func": "_categorical_to_object",
+                      "inv_kw_args": null,
+                      "inverse_func": null,
+                      "kw_args": null,
+                      "validate": false
+                    }
+                  },
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "most_frequent"
+                    }
+                  },
+                  {
+                    "class": "OneHotEncoder",
+                    "name": "onehot",
+                    "parameters": {
+                      "categories": "auto",
+                      "drop": null,
+                      "dtype": "float64",
+                      "feature_name_combiner": "concat",
+                      "handle_unknown": "ignore",
+                      "max_categories": null,
+                      "min_frequency": null,
+                      "sparse_output": true
+                    }
+                  }
+                ]
+              },
+              "numeric": {
+                "columns": [
+                  "age",
+                  "fnlwgt",
+                  "education-num",
+                  "capital-gain",
+                  "capital-loss",
+                  "hours-per-week"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.7659999999959837,
+          "fit_seconds": 0.6719999999986612,
           "fold": 4,
           "metrics": {
             "accuracy": 0.8464889800102512,
@@ -55,6 +471,110 @@
             "macro_f1": 0.7718324680928329,
             "macro_precision": 0.8008564589112582,
             "macro_recall": 0.752893281368141
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "categorical": {
+                "columns": [
+                  "workclass",
+                  "education",
+                  "marital-status",
+                  "occupation",
+                  "relationship",
+                  "race",
+                  "sex",
+                  "native-country"
+                ],
+                "steps": [
+                  {
+                    "class": "FunctionTransformer",
+                    "name": "to_object",
+                    "parameters": {
+                      "accept_sparse": false,
+                      "check_inverse": true,
+                      "feature_names_out": "one-to-one",
+                      "func": "_categorical_to_object",
+                      "inv_kw_args": null,
+                      "inverse_func": null,
+                      "kw_args": null,
+                      "validate": false
+                    }
+                  },
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "most_frequent"
+                    }
+                  },
+                  {
+                    "class": "OneHotEncoder",
+                    "name": "onehot",
+                    "parameters": {
+                      "categories": "auto",
+                      "drop": null,
+                      "dtype": "float64",
+                      "feature_name_combiner": "concat",
+                      "handle_unknown": "ignore",
+                      "max_categories": null,
+                      "min_frequency": null,
+                      "sparse_output": true
+                    }
+                  }
+                ]
+              },
+              "numeric": {
+                "columns": [
+                  "age",
+                  "fnlwgt",
+                  "education-num",
+                  "capital-gain",
+                  "capital-loss",
+                  "hours-per-week"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         }
       ],
@@ -80,12 +600,29 @@
           "std": 0.006216547231980262
         }
       },
+      "parameters": {
+        "C": 1.0,
+        "class_weight": null,
+        "dual": false,
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "l1_ratio": null,
+        "max_iter": 1000,
+        "multi_class": "deprecated",
+        "n_jobs": null,
+        "penalty": "l2",
+        "random_state": 42,
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "verbose": 0,
+        "warm_start": false
+      },
       "status": "completed"
     },
     "random_forest": {
       "folds": [
         {
-          "fit_seconds": 19.51600000000326,
+          "fit_seconds": 18.889999999999418,
           "fold": 0,
           "metrics": {
             "accuracy": 0.8680333119795003,
@@ -93,10 +630,114 @@
             "macro_f1": 0.7984036393896341,
             "macro_precision": 0.8454638595940083,
             "macro_recall": 0.7711907664274105
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "categorical": {
+                "columns": [
+                  "workclass",
+                  "education",
+                  "marital-status",
+                  "occupation",
+                  "relationship",
+                  "race",
+                  "sex",
+                  "native-country"
+                ],
+                "steps": [
+                  {
+                    "class": "FunctionTransformer",
+                    "name": "to_object",
+                    "parameters": {
+                      "accept_sparse": false,
+                      "check_inverse": true,
+                      "feature_names_out": "one-to-one",
+                      "func": "_categorical_to_object",
+                      "inv_kw_args": null,
+                      "inverse_func": null,
+                      "kw_args": null,
+                      "validate": false
+                    }
+                  },
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "most_frequent"
+                    }
+                  },
+                  {
+                    "class": "OneHotEncoder",
+                    "name": "onehot",
+                    "parameters": {
+                      "categories": "auto",
+                      "drop": null,
+                      "dtype": "float64",
+                      "feature_name_combiner": "concat",
+                      "handle_unknown": "ignore",
+                      "max_categories": null,
+                      "min_frequency": null,
+                      "sparse_output": true
+                    }
+                  }
+                ]
+              },
+              "numeric": {
+                "columns": [
+                  "age",
+                  "fnlwgt",
+                  "education-num",
+                  "capital-gain",
+                  "capital-loss",
+                  "hours-per-week"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 18.937000000005355,
+          "fit_seconds": 18.67199999999866,
           "fold": 1,
           "metrics": {
             "accuracy": 0.8640614990390775,
@@ -104,10 +745,114 @@
             "macro_f1": 0.7935204800477014,
             "macro_precision": 0.8363073660398699,
             "macro_recall": 0.7681057509993403
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "categorical": {
+                "columns": [
+                  "workclass",
+                  "education",
+                  "marital-status",
+                  "occupation",
+                  "relationship",
+                  "race",
+                  "sex",
+                  "native-country"
+                ],
+                "steps": [
+                  {
+                    "class": "FunctionTransformer",
+                    "name": "to_object",
+                    "parameters": {
+                      "accept_sparse": false,
+                      "check_inverse": true,
+                      "feature_names_out": "one-to-one",
+                      "func": "_categorical_to_object",
+                      "inv_kw_args": null,
+                      "inverse_func": null,
+                      "kw_args": null,
+                      "validate": false
+                    }
+                  },
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "most_frequent"
+                    }
+                  },
+                  {
+                    "class": "OneHotEncoder",
+                    "name": "onehot",
+                    "parameters": {
+                      "categories": "auto",
+                      "drop": null,
+                      "dtype": "float64",
+                      "feature_name_combiner": "concat",
+                      "handle_unknown": "ignore",
+                      "max_categories": null,
+                      "min_frequency": null,
+                      "sparse_output": true
+                    }
+                  }
+                ]
+              },
+              "numeric": {
+                "columns": [
+                  "age",
+                  "fnlwgt",
+                  "education-num",
+                  "capital-gain",
+                  "capital-loss",
+                  "hours-per-week"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 16.82800000000134,
+          "fit_seconds": 14.875,
           "fold": 2,
           "metrics": {
             "accuracy": 0.8662395900064062,
@@ -115,10 +860,114 @@
             "macro_f1": 0.7962253109729565,
             "macro_precision": 0.8411053738385386,
             "macro_recall": 0.7699043471800082
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "categorical": {
+                "columns": [
+                  "workclass",
+                  "education",
+                  "marital-status",
+                  "occupation",
+                  "relationship",
+                  "race",
+                  "sex",
+                  "native-country"
+                ],
+                "steps": [
+                  {
+                    "class": "FunctionTransformer",
+                    "name": "to_object",
+                    "parameters": {
+                      "accept_sparse": false,
+                      "check_inverse": true,
+                      "feature_names_out": "one-to-one",
+                      "func": "_categorical_to_object",
+                      "inv_kw_args": null,
+                      "inverse_func": null,
+                      "kw_args": null,
+                      "validate": false
+                    }
+                  },
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "most_frequent"
+                    }
+                  },
+                  {
+                    "class": "OneHotEncoder",
+                    "name": "onehot",
+                    "parameters": {
+                      "categories": "auto",
+                      "drop": null,
+                      "dtype": "float64",
+                      "feature_name_combiner": "concat",
+                      "handle_unknown": "ignore",
+                      "max_categories": null,
+                      "min_frequency": null,
+                      "sparse_output": true
+                    }
+                  }
+                ]
+              },
+              "numeric": {
+                "columns": [
+                  "age",
+                  "fnlwgt",
+                  "education-num",
+                  "capital-gain",
+                  "capital-loss",
+                  "hours-per-week"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 17.375,
+          "fit_seconds": 16.60899999999674,
           "fold": 3,
           "metrics": {
             "accuracy": 0.8539397821909033,
@@ -126,10 +975,114 @@
             "macro_f1": 0.7797936078299301,
             "macro_precision": 0.8167320530220132,
             "macro_recall": 0.7572332474566099
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "categorical": {
+                "columns": [
+                  "workclass",
+                  "education",
+                  "marital-status",
+                  "occupation",
+                  "relationship",
+                  "race",
+                  "sex",
+                  "native-country"
+                ],
+                "steps": [
+                  {
+                    "class": "FunctionTransformer",
+                    "name": "to_object",
+                    "parameters": {
+                      "accept_sparse": false,
+                      "check_inverse": true,
+                      "feature_names_out": "one-to-one",
+                      "func": "_categorical_to_object",
+                      "inv_kw_args": null,
+                      "inverse_func": null,
+                      "kw_args": null,
+                      "validate": false
+                    }
+                  },
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "most_frequent"
+                    }
+                  },
+                  {
+                    "class": "OneHotEncoder",
+                    "name": "onehot",
+                    "parameters": {
+                      "categories": "auto",
+                      "drop": null,
+                      "dtype": "float64",
+                      "feature_name_combiner": "concat",
+                      "handle_unknown": "ignore",
+                      "max_categories": null,
+                      "min_frequency": null,
+                      "sparse_output": true
+                    }
+                  }
+                ]
+              },
+              "numeric": {
+                "columns": [
+                  "age",
+                  "fnlwgt",
+                  "education-num",
+                  "capital-gain",
+                  "capital-loss",
+                  "hours-per-week"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 17.0309999999954,
+          "fit_seconds": 18.281000000002678,
           "fold": 4,
           "metrics": {
             "accuracy": 0.8594310609943618,
@@ -137,6 +1090,110 @@
             "macro_f1": 0.7850355560627729,
             "macro_precision": 0.8306053453554045,
             "macro_recall": 0.7590160498565715
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "categorical": {
+                "columns": [
+                  "workclass",
+                  "education",
+                  "marital-status",
+                  "occupation",
+                  "relationship",
+                  "race",
+                  "sex",
+                  "native-country"
+                ],
+                "steps": [
+                  {
+                    "class": "FunctionTransformer",
+                    "name": "to_object",
+                    "parameters": {
+                      "accept_sparse": false,
+                      "check_inverse": true,
+                      "feature_names_out": "one-to-one",
+                      "func": "_categorical_to_object",
+                      "inv_kw_args": null,
+                      "inverse_func": null,
+                      "kw_args": null,
+                      "validate": false
+                    }
+                  },
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "most_frequent"
+                    }
+                  },
+                  {
+                    "class": "OneHotEncoder",
+                    "name": "onehot",
+                    "parameters": {
+                      "categories": "auto",
+                      "drop": null,
+                      "dtype": "float64",
+                      "feature_name_combiner": "concat",
+                      "handle_unknown": "ignore",
+                      "max_categories": null,
+                      "min_frequency": null,
+                      "sparse_output": true
+                    }
+                  }
+                ]
+              },
+              "numeric": {
+                "columns": [
+                  "age",
+                  "fnlwgt",
+                  "education-num",
+                  "capital-gain",
+                  "capital-loss",
+                  "hours-per-week"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         }
       ],
@@ -162,12 +1219,33 @@
           "std": 0.005798507993081885
         }
       },
+      "parameters": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "class_weight": null,
+        "criterion": "gini",
+        "max_depth": 15,
+        "max_features": "sqrt",
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 1,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 100,
+        "n_jobs": 2,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
       "status": "completed"
     },
     "xgboost": {
       "folds": [
         {
-          "fit_seconds": 1.5780000000013388,
+          "fit_seconds": 1.3910000000032596,
           "fold": 0,
           "metrics": {
             "accuracy": 0.8763613068545804,
@@ -175,10 +1253,114 @@
             "macro_f1": 0.8162554025326068,
             "macro_precision": 0.8497666210120899,
             "macro_recall": 0.7938951815621309
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "categorical": {
+                "columns": [
+                  "workclass",
+                  "education",
+                  "marital-status",
+                  "occupation",
+                  "relationship",
+                  "race",
+                  "sex",
+                  "native-country"
+                ],
+                "steps": [
+                  {
+                    "class": "FunctionTransformer",
+                    "name": "to_object",
+                    "parameters": {
+                      "accept_sparse": false,
+                      "check_inverse": true,
+                      "feature_names_out": "one-to-one",
+                      "func": "_categorical_to_object",
+                      "inv_kw_args": null,
+                      "inverse_func": null,
+                      "kw_args": null,
+                      "validate": false
+                    }
+                  },
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "most_frequent"
+                    }
+                  },
+                  {
+                    "class": "OneHotEncoder",
+                    "name": "onehot",
+                    "parameters": {
+                      "categories": "auto",
+                      "drop": null,
+                      "dtype": "float64",
+                      "feature_name_combiner": "concat",
+                      "handle_unknown": "ignore",
+                      "max_categories": null,
+                      "min_frequency": null,
+                      "sparse_output": true
+                    }
+                  }
+                ]
+              },
+              "numeric": {
+                "columns": [
+                  "age",
+                  "fnlwgt",
+                  "education-num",
+                  "capital-gain",
+                  "capital-loss",
+                  "hours-per-week"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.9689999999973224,
+          "fit_seconds": 1.139999999999418,
           "fold": 1,
           "metrics": {
             "accuracy": 0.8748238308776425,
@@ -186,10 +1368,114 @@
             "macro_f1": 0.814855469832818,
             "macro_precision": 0.8455101261998527,
             "macro_recall": 0.7938917610643377
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "categorical": {
+                "columns": [
+                  "workclass",
+                  "education",
+                  "marital-status",
+                  "occupation",
+                  "relationship",
+                  "race",
+                  "sex",
+                  "native-country"
+                ],
+                "steps": [
+                  {
+                    "class": "FunctionTransformer",
+                    "name": "to_object",
+                    "parameters": {
+                      "accept_sparse": false,
+                      "check_inverse": true,
+                      "feature_names_out": "one-to-one",
+                      "func": "_categorical_to_object",
+                      "inv_kw_args": null,
+                      "inverse_func": null,
+                      "kw_args": null,
+                      "validate": false
+                    }
+                  },
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "most_frequent"
+                    }
+                  },
+                  {
+                    "class": "OneHotEncoder",
+                    "name": "onehot",
+                    "parameters": {
+                      "categories": "auto",
+                      "drop": null,
+                      "dtype": "float64",
+                      "feature_name_combiner": "concat",
+                      "handle_unknown": "ignore",
+                      "max_categories": null,
+                      "min_frequency": null,
+                      "sparse_output": true
+                    }
+                  }
+                ]
+              },
+              "numeric": {
+                "columns": [
+                  "age",
+                  "fnlwgt",
+                  "education-num",
+                  "capital-gain",
+                  "capital-loss",
+                  "hours-per-week"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 1.110000000000582,
+          "fit_seconds": 1.2660000000032596,
           "fold": 2,
           "metrics": {
             "accuracy": 0.8770019218449712,
@@ -197,10 +1483,114 @@
             "macro_f1": 0.8183510793041252,
             "macro_precision": 0.8485378213785713,
             "macro_recall": 0.7975248405906559
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "categorical": {
+                "columns": [
+                  "workclass",
+                  "education",
+                  "marital-status",
+                  "occupation",
+                  "relationship",
+                  "race",
+                  "sex",
+                  "native-country"
+                ],
+                "steps": [
+                  {
+                    "class": "FunctionTransformer",
+                    "name": "to_object",
+                    "parameters": {
+                      "accept_sparse": false,
+                      "check_inverse": true,
+                      "feature_names_out": "one-to-one",
+                      "func": "_categorical_to_object",
+                      "inv_kw_args": null,
+                      "inverse_func": null,
+                      "kw_args": null,
+                      "validate": false
+                    }
+                  },
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "most_frequent"
+                    }
+                  },
+                  {
+                    "class": "OneHotEncoder",
+                    "name": "onehot",
+                    "parameters": {
+                      "categories": "auto",
+                      "drop": null,
+                      "dtype": "float64",
+                      "feature_name_combiner": "concat",
+                      "handle_unknown": "ignore",
+                      "max_categories": null,
+                      "min_frequency": null,
+                      "sparse_output": true
+                    }
+                  }
+                ]
+              },
+              "numeric": {
+                "columns": [
+                  "age",
+                  "fnlwgt",
+                  "education-num",
+                  "capital-gain",
+                  "capital-loss",
+                  "hours-per-week"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 1.0,
+          "fit_seconds": 1.0469999999986612,
           "fold": 3,
           "metrics": {
             "accuracy": 0.866111467008328,
@@ -208,10 +1598,114 @@
             "macro_f1": 0.8031543856709806,
             "macro_precision": 0.82977842873248,
             "macro_recall": 0.7844959963268856
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "categorical": {
+                "columns": [
+                  "workclass",
+                  "education",
+                  "marital-status",
+                  "occupation",
+                  "relationship",
+                  "race",
+                  "sex",
+                  "native-country"
+                ],
+                "steps": [
+                  {
+                    "class": "FunctionTransformer",
+                    "name": "to_object",
+                    "parameters": {
+                      "accept_sparse": false,
+                      "check_inverse": true,
+                      "feature_names_out": "one-to-one",
+                      "func": "_categorical_to_object",
+                      "inv_kw_args": null,
+                      "inverse_func": null,
+                      "kw_args": null,
+                      "validate": false
+                    }
+                  },
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "most_frequent"
+                    }
+                  },
+                  {
+                    "class": "OneHotEncoder",
+                    "name": "onehot",
+                    "parameters": {
+                      "categories": "auto",
+                      "drop": null,
+                      "dtype": "float64",
+                      "feature_name_combiner": "concat",
+                      "handle_unknown": "ignore",
+                      "max_categories": null,
+                      "min_frequency": null,
+                      "sparse_output": true
+                    }
+                  }
+                ]
+              },
+              "numeric": {
+                "columns": [
+                  "age",
+                  "fnlwgt",
+                  "education-num",
+                  "capital-gain",
+                  "capital-loss",
+                  "hours-per-week"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         },
         {
-          "fit_seconds": 0.9369999999980791,
+          "fit_seconds": 1.1560000000026776,
           "fold": 4,
           "metrics": {
             "accuracy": 0.8699384930804716,
@@ -219,6 +1713,110 @@
             "macro_f1": 0.8072313375563976,
             "macro_precision": 0.8382933092064284,
             "macro_recall": 0.7862842482554817
+          },
+          "preprocessing": {
+            "parameters": {
+              "force_int_remainder_cols": "deprecated",
+              "n_jobs": null,
+              "remainder": "drop",
+              "sparse_threshold": 0.3,
+              "transformer_weights": null,
+              "verbose": false,
+              "verbose_feature_names_out": true
+            },
+            "steps": {
+              "categorical": {
+                "columns": [
+                  "workclass",
+                  "education",
+                  "marital-status",
+                  "occupation",
+                  "relationship",
+                  "race",
+                  "sex",
+                  "native-country"
+                ],
+                "steps": [
+                  {
+                    "class": "FunctionTransformer",
+                    "name": "to_object",
+                    "parameters": {
+                      "accept_sparse": false,
+                      "check_inverse": true,
+                      "feature_names_out": "one-to-one",
+                      "func": "_categorical_to_object",
+                      "inv_kw_args": null,
+                      "inverse_func": null,
+                      "kw_args": null,
+                      "validate": false
+                    }
+                  },
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "most_frequent"
+                    }
+                  },
+                  {
+                    "class": "OneHotEncoder",
+                    "name": "onehot",
+                    "parameters": {
+                      "categories": "auto",
+                      "drop": null,
+                      "dtype": "float64",
+                      "feature_name_combiner": "concat",
+                      "handle_unknown": "ignore",
+                      "max_categories": null,
+                      "min_frequency": null,
+                      "sparse_output": true
+                    }
+                  }
+                ]
+              },
+              "numeric": {
+                "columns": [
+                  "age",
+                  "fnlwgt",
+                  "education-num",
+                  "capital-gain",
+                  "capital-loss",
+                  "hours-per-week"
+                ],
+                "steps": [
+                  {
+                    "class": "SimpleImputer",
+                    "name": "imputer",
+                    "parameters": {
+                      "add_indicator": false,
+                      "copy": true,
+                      "fill_value": null,
+                      "keep_empty_features": false,
+                      "missing_values": {
+                        "__float__": "nan"
+                      },
+                      "strategy": "median"
+                    }
+                  },
+                  {
+                    "class": "StandardScaler",
+                    "name": "scaler",
+                    "parameters": {
+                      "copy": true,
+                      "with_mean": true,
+                      "with_std": true
+                    }
+                  }
+                ]
+              }
+            }
           }
         }
       ],
@@ -244,16 +1842,90 @@
           "std": 0.004972318904037287
         }
       },
+      "parameters": {
+        "base_score": null,
+        "booster": null,
+        "callbacks": null,
+        "colsample_bylevel": null,
+        "colsample_bynode": null,
+        "colsample_bytree": null,
+        "device": "cpu",
+        "early_stopping_rounds": null,
+        "enable_categorical": false,
+        "eval_metric": null,
+        "feature_types": null,
+        "feature_weights": null,
+        "gamma": null,
+        "grow_policy": null,
+        "importance_type": null,
+        "interaction_constraints": null,
+        "learning_rate": 0.1,
+        "max_bin": null,
+        "max_cat_threshold": null,
+        "max_cat_to_onehot": null,
+        "max_delta_step": null,
+        "max_depth": 5,
+        "max_leaves": null,
+        "min_child_weight": null,
+        "missing": {
+          "__float__": "nan"
+        },
+        "monotone_constraints": null,
+        "multi_strategy": null,
+        "n_estimators": 100,
+        "n_jobs": 2,
+        "num_parallel_tree": null,
+        "objective": "binary:logistic",
+        "random_state": 42,
+        "reg_alpha": null,
+        "reg_lambda": null,
+        "sampling_method": null,
+        "scale_pos_weight": null,
+        "subsample": null,
+        "tree_method": "hist",
+        "validate_parameters": null,
+        "verbosity": null
+      },
       "status": "completed"
     }
   },
+  "configuration": {
+    "cv_folds": 5,
+    "holdout_fraction": 0.2,
+    "max_columns": 100,
+    "max_csv_bytes": 20971520,
+    "max_rows": 100000,
+    "random_seed": 42
+  },
+  "configuration_hash": "e2df2eab1cf06b8688ef2415ac59741a1fdb4358ef5bedba6fb31a5f29bd0f8f",
   "cv_fold_hash": "849bf5550909eea77a916175f685014448b08937ae9331fa2b250ec175d16bcb",
   "dataset_hash": "16bfe613109ecadc8b3536d27ca7a7d98bea2d2db1e4be172b9830679da70fe0",
   "deadline_seconds": 600,
-  "elapsed_seconds": 105.81199999999808,
+  "elapsed_seconds": 103.10900000000402,
   "label_mapping": [
     "<=50K",
     ">50K"
   ],
+  "provenance": {
+    "dependency_versions": {
+      "PyYAML": "6.0.2",
+      "numpy": "1.26.4",
+      "pandas": "2.2.3",
+      "python": "3.12.10",
+      "scikit-learn": "1.7.2",
+      "scipy": "1.15.3",
+      "threadpoolctl": "3.8.0",
+      "xgboost-cpu": "3.1.1"
+    },
+    "git_commit": "b4440209bcc771ce09b79576f14bafecaa36fe45",
+    "git_dirty": true,
+    "source_sha256": {
+      "configs/default.yaml": "662b19a9fbbc62eca013f1e03563c1ba16f869dc1117fcced433a1d02c87d9a3",
+      "scripts/run_candidates.py": "190b39d0f7f17d8da74ab0209378475f76c65a0c4e5bd3f5f093207eacf614c4",
+      "src/modelforge/data.py": "f40ca66d5fc68f4432d704bb1abadf625f7108862b8acd28b6ae9a40fc81e36e",
+      "src/modelforge/preprocess.py": "e3e45395f966f7c895c212732bf228c46028e85aa113d59bfc2d2eddceed2f9c",
+      "src/modelforge/split.py": "14b237acf028758b888547e5a40139c1bc6cca381c8daa7f47b4d547957f8f42"
+    }
+  },
   "split_hash": "13697ec5abaafc4048b05975cb15eb28a4c3d7a31d53dd4f12ffe04dd57d689e"
 }

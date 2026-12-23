@@ -1,0 +1,204 @@
+{
+  "baseline_macro_f1": 0.4320229375408025,
+  "cv_fold_hash": "849bf5550909eea77a916175f685014448b08937ae9331fa2b250ec175d16bcb",
+  "dataset_hash": "16bfe613109ecadc8b3536d27ca7a7d98bea2d2db1e4be172b9830679da70fe0",
+  "excluded": {},
+  "experiment_configuration_hash": "e2df2eab1cf06b8688ef2415ac59741a1fdb4358ef5bedba6fb31a5f29bd0f8f",
+  "experiment_provenance": {
+    "dependency_versions": {
+      "PyYAML": "6.0.2",
+      "numpy": "1.26.4",
+      "pandas": "2.2.3",
+      "python": "3.12.10",
+      "scikit-learn": "1.7.2",
+      "scipy": "1.15.3",
+      "threadpoolctl": "3.8.0",
+      "xgboost-cpu": "3.1.1"
+    },
+    "git_commit": "b4440209bcc771ce09b79576f14bafecaa36fe45",
+    "git_dirty": true,
+    "source_sha256": {
+      "configs/default.yaml": "662b19a9fbbc62eca013f1e03563c1ba16f869dc1117fcced433a1d02c87d9a3",
+      "scripts/run_candidates.py": "190b39d0f7f17d8da74ab0209378475f76c65a0c4e5bd3f5f093207eacf614c4",
+      "src/modelforge/data.py": "f40ca66d5fc68f4432d704bb1abadf625f7108862b8acd28b6ae9a40fc81e36e",
+      "src/modelforge/preprocess.py": "e3e45395f966f7c895c212732bf228c46028e85aa113d59bfc2d2eddceed2f9c",
+      "src/modelforge/split.py": "14b237acf028758b888547e5a40139c1bc6cca381c8daa7f47b4d547957f8f42"
+    }
+  },
+  "leaderboard": [
+    {
+      "algorithm": "xgboost",
+      "improvement_over_baseline": 0.3799465974385831,
+      "mean_fit_seconds": 1.2000000000014552,
+      "metrics": {
+        "accuracy": {
+          "mean": 0.8728474039331988,
+          "std": 0.004179674745522835
+        },
+        "balanced_accuracy": {
+          "mean": 0.7912184055598984,
+          "std": 0.004972318904037287
+        },
+        "macro_f1": {
+          "mean": 0.8119695349793856,
+          "std": 0.00578927907047688
+        },
+        "macro_precision": {
+          "mean": 0.8423772613058844,
+          "std": 0.007453579364091626
+        },
+        "macro_recall": {
+          "mean": 0.7912184055598984,
+          "std": 0.004972318904037287
+        }
+      },
+      "parameters": {
+        "base_score": null,
+        "booster": null,
+        "callbacks": null,
+        "colsample_bylevel": null,
+        "colsample_bynode": null,
+        "colsample_bytree": null,
+        "device": "cpu",
+        "early_stopping_rounds": null,
+        "enable_categorical": false,
+        "eval_metric": null,
+        "feature_types": null,
+        "feature_weights": null,
+        "gamma": null,
+        "grow_policy": null,
+        "importance_type": null,
+        "interaction_constraints": null,
+        "learning_rate": 0.1,
+        "max_bin": null,
+        "max_cat_threshold": null,
+        "max_cat_to_onehot": null,
+        "max_delta_step": null,
+        "max_depth": 5,
+        "max_leaves": null,
+        "min_child_weight": null,
+        "missing": {
+          "__float__": "nan"
+        },
+        "monotone_constraints": null,
+        "multi_strategy": null,
+        "n_estimators": 100,
+        "n_jobs": 2,
+        "num_parallel_tree": null,
+        "objective": "binary:logistic",
+        "random_state": 42,
+        "reg_alpha": null,
+        "reg_lambda": null,
+        "sampling_method": null,
+        "scale_pos_weight": null,
+        "subsample": null,
+        "tree_method": "hist",
+        "validate_parameters": null,
+        "verbosity": null
+      },
+      "rank": 1,
+      "total_fit_seconds": 6.000000000007276
+    },
+    {
+      "algorithm": "random_forest",
+      "improvement_over_baseline": 0.3585727813197965,
+      "mean_fit_seconds": 17.465399999999498,
+      "metrics": {
+        "accuracy": {
+          "mean": 0.8623410488420497,
+          "std": 0.005091360178458594
+        },
+        "balanced_accuracy": {
+          "mean": 0.7650900323839881,
+          "std": 0.005798507993081885
+        },
+        "macro_f1": {
+          "mean": 0.790595718860599,
+          "std": 0.007054235201608371
+        },
+        "macro_precision": {
+          "mean": 0.8340427995699671,
+          "std": 0.009969221295499037
+        },
+        "macro_recall": {
+          "mean": 0.7650900323839881,
+          "std": 0.005798507993081885
+        }
+      },
+      "parameters": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "class_weight": null,
+        "criterion": "gini",
+        "max_depth": 15,
+        "max_features": "sqrt",
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 1,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 100,
+        "n_jobs": 2,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "rank": 2,
+      "total_fit_seconds": 87.3269999999975
+    },
+    {
+      "algorithm": "logistic_regression",
+      "improvement_over_baseline": 0.34770604762495777,
+      "mean_fit_seconds": 0.8029999999998836,
+      "metrics": {
+        "accuracy": {
+          "mean": 0.8505021521839851,
+          "std": 0.004796798408615543
+        },
+        "balanced_accuracy": {
+          "mean": 0.7621126988550999,
+          "std": 0.006216547231980262
+        },
+        "macro_f1": {
+          "mean": 0.7797289851657603,
+          "std": 0.006647332255851994
+        },
+        "macro_precision": {
+          "mean": 0.8055591905013232,
+          "std": 0.00834121759647715
+        },
+        "macro_recall": {
+          "mean": 0.7621126988550999,
+          "std": 0.006216547231980262
+        }
+      },
+      "parameters": {
+        "C": 1.0,
+        "class_weight": null,
+        "dual": false,
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "l1_ratio": null,
+        "max_iter": 1000,
+        "multi_class": "deprecated",
+        "n_jobs": null,
+        "penalty": "l2",
+        "random_state": 42,
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "rank": 3,
+      "total_fit_seconds": 4.014999999999418
+    }
+  ],
+  "limitation": "Provisional default candidates; tuning must precede final model freeze.",
+  "no_candidate_outperforms_baseline": false,
+  "provisional": true,
+  "selected": "xgboost",
+  "split_hash": "13697ec5abaafc4048b05975cb15eb28a4c3d7a31d53dd4f12ffe04dd57d689e"
+}
