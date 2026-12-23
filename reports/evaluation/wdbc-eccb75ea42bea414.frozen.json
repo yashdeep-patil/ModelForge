@@ -1,0 +1,39 @@
+{
+  "frozen": {
+    "dataset": "wdbc",
+    "dataset_hash": "f0c6e9cfd6530335cdc3fc48c3352a9a4b98dbb279c968e9955620d5c18ab71a",
+    "split_hash": "522968664eaafaa08fe3b0bd93982a5cc37f21ddf62973d310ad39086a224c8f",
+    "cv_fold_hash": "d71486d878b7f7adb7cadb1125498b77bfbb5904b9d390e93047d3fc0a606929",
+    "tuning_configuration_hash": "0d2d6abaf39af0074968f91891cc36f023ff76073d023f9c01c5c0c2be215bcd",
+    "tuning_report_sha256": "ecf22418f1dbcfb1ec718f4f3aa50d4b2044688fc02aaeefd97b065bcbe5880a",
+    "algorithm": "logistic_regression",
+    "hyperparameters": {
+      "C": 0.14445251022763064,
+      "class_weight": "balanced"
+    },
+    "estimator_parameters": {
+      "C": 0.14445251022763064,
+      "class_weight": "balanced",
+      "dual": false,
+      "fit_intercept": true,
+      "intercept_scaling": 1,
+      "l1_ratio": null,
+      "max_iter": 1000,
+      "multi_class": "deprecated",
+      "n_jobs": null,
+      "penalty": "l2",
+      "random_state": 42,
+      "solver": "lbfgs",
+      "tol": 0.0001,
+      "verbose": 0,
+      "warm_start": false
+    },
+    "label_mapping": {
+      "B": 0,
+      "M": 1
+    },
+    "positive_class": "M"
+  },
+  "frozen_hash": "eccb75ea42bea41486b2fc63da7f69a983c466a505fcba7e5f014a4efbc156c6",
+  "reproduction_reason": null
+}

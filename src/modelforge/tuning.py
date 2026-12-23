@@ -4,11 +4,9 @@ from __future__ import annotations
 import time
 import numpy as np
 import optuna
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score
 from threadpoolctl import threadpool_limits
-from xgboost import XGBClassifier
+from .models import make_classifier
 
 from .preprocess import make_estimator_pipeline
 
@@ -28,13 +26,8 @@ def suggest(trial, algorithm):
 
 
 def estimator(algorithm, parameters):
-    if algorithm == "logistic_regression":
-        return LogisticRegression(max_iter=1000, random_state=42, **parameters)
-    if algorithm == "random_forest":
-        return RandomForestClassifier(random_state=42, n_jobs=2, **parameters)
-    if algorithm == "xgboost":
-        return XGBClassifier(random_state=42, n_jobs=2, device="cpu", tree_method="hist", **parameters)
-    raise ValueError(f"Unknown algorithm: {algorithm}")
+    """Backward-compatible alias for the shared classifier factory."""
+    return make_classifier(algorithm, parameters)
 
 
 def optimize(features, target, folds, algorithm, *, n_trials=15, timeout=600, clock=time.monotonic):

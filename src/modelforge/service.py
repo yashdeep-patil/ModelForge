@@ -1,0 +1,155 @@
+"""Reusable local binary AutoML orchestration, independent of UI frameworks.
+
+Run directories and model roots must be trusted and access controlled. Joblib
+deserialization is unsafe for untrusted inputs, even with checksums.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import time
+import uuid
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+import joblib
+import numpy as np
+from threadpoolctl import threadpool_limits
+
+from .artifacts import load_bundle, publish_bundle
+from .config import AppConfig
+from .data import ValidationError, load_and_validate_csv
+from .evaluate import classification_metrics, summarize_fold_metrics
+from .final_evaluation import evaluate_binary, probability_for_positive
+from .preprocess import infer_feature_schema, make_estimator_pipeline
+from .models import DEFAULT_PARAMETERS, make_classifier
+from .provenance import collect_provenance
+from .split import split_dataset
+from .train import _canonical_hash, create_stratified_folds, run_dummy_cross_validation
+from .tuning import optimize
+
+
+@dataclass(frozen=True)
+class RunConfig:
+    validation: AppConfig = field(default_factory=AppConfig)
+    candidates: tuple[str, ...] = ("logistic_regression", "random_forest", "xgboost")
+    tune: bool = False
+    tuning_trials: int = 3
+    budget_seconds: float = 600.0
+    max_feature_cardinality: int = 1000
+
+    def __post_init__(self):
+        if not isinstance(self.validation, AppConfig) or type(self.tune) is not bool or type(self.tuning_trials) is not int or type(self.max_feature_cardinality) is not int or isinstance(self.budget_seconds, bool) or not isinstance(self.budget_seconds, (int, float)):
+            raise ValueError("Invalid run configuration types")
+        if not self.candidates or len(set(self.candidates)) != len(self.candidates) or not set(self.candidates) <= {"logistic_regression", "random_forest", "xgboost"}:
+            raise ValueError("Candidates must be a nonempty unique list of supported classifiers")
+        if not math.isfinite(self.budget_seconds) or self.budget_seconds <= 0 or not 1 <= self.tuning_trials <= 15 or self.max_feature_cardinality < 2:
+            raise ValueError("Invalid training budget, trial count or feature cardinality limit")
+        if self.validation.random_seed != 42 or self.validation.cv_folds != 5:
+            raise ValueError("Current candidate factories require seed 42 and five folds")
+
+
+def run_automl(source, *, target_column: str, excluded_columns: tuple[str, ...] = (), positive_class, config: RunConfig = RunConfig(), run_root: Path, model_root: Path) -> dict:
+    """Execute one local run. Deadline is soft and does not interrupt an active fit.
+
+    Duplicate feature groups unsupported by ordinary stratified CV are rejected
+    before fitting; no holdout metric participates in selection.
+    """
+    run_id = "run-" + uuid.uuid4().hex
+    directory = Path(run_root) / run_id
+    directory.mkdir(parents=True, exist_ok=False)
+    report = {"run_id": run_id, "status": "validating", "config": asdict(config), "target_column": target_column, "excluded_columns": list(excluded_columns)}
+    def save():
+        (directory / "run.json").write_text(json.dumps(report, indent=2, default=str, allow_nan=False), encoding="utf-8")
+    save()
+    try:
+        dataset = load_and_validate_csv(source, target_column=target_column, excluded_columns=excluded_columns, config=config.validation)
+        labels = dataset.target.unique().tolist()
+        if positive_class not in labels:
+            raise ValidationError("Positive class must be one of the two target labels")
+        negative = next(label for label in labels if label != positive_class)
+        if str(negative) == str(positive_class):
+            raise ValidationError("Class labels must have distinct string representations")
+        mapping = {str(negative): 0, str(positive_class): 1}
+        split = split_dataset(dataset, config.validation)
+        columns = list(dataset.feature_columns)
+        development = split.development.loc[:, columns + [target_column]].reset_index(drop=True)
+        X = development[columns]
+        for column in columns:
+            if not np.issubdtype(X[column].dtype, np.number) and X[column].nunique(dropna=True) > config.max_feature_cardinality:
+                raise ValidationError(f"Feature {column!r} exceeds cardinality limit")
+        folds = create_stratified_folds(development, target_column=target_column, row_ids=split.manifest["development_row_ids"], config=config.validation)
+        (directory / "folds.json").write_text(json.dumps(folds, indent=2), encoding="utf-8")
+        (directory / "split.json").write_text(json.dumps(split.manifest, indent=2), encoding="utf-8")
+        report.update(status="training", dataset_hash=dataset.dataset_hash, split_hash=split.manifest["split_hash"], cv_fold_hash=folds["cv_fold_hash"], config_hash=_canonical_hash(asdict(config)), provenance=collect_provenance())
+        save()
+        baseline = run_dummy_cross_validation(development, target_column=target_column, fold_manifest=folds)
+        y = development[target_column].map(lambda value: mapping[str(value)]).to_numpy()
+        deadline = time.monotonic() + config.budget_seconds
+        candidates = {}
+        with threadpool_limits(limits=2):
+            for name in config.candidates:
+                metrics, durations = [], []
+                try:
+                    for fold in folds["folds"]:
+                        if time.monotonic() >= deadline:
+                            raise TimeoutError("Soft training budget expired between fits")
+                        tr, va = fold["train_indices"], fold["validation_indices"]
+                        pipeline = make_estimator_pipeline(X.iloc[tr], make_classifier(name, DEFAULT_PARAMETERS[name]))
+                        start = time.monotonic(); pipeline.fit(X.iloc[tr], y[tr]); durations.append(time.monotonic() - start)
+                        metrics.append(classification_metrics(y[va], pipeline.predict(X.iloc[va])))
+                    candidates[name] = {"status": "completed", "parameters": DEFAULT_PARAMETERS[name], "metrics": summarize_fold_metrics(metrics), "fit_seconds": durations}
+                except Exception as error:
+                    candidates[name] = {"status": "failed", "error": f"{type(error).__name__}: {error}", "fit_seconds": durations}
+            report["candidates"] = candidates
+            report["baseline"] = baseline
+            save()
+            valid = [(name, value) for name, value in candidates.items() if value["status"] == "completed"]
+            if not valid:
+                raise ValidationError("No candidate completed all development folds")
+            valid.sort(key=lambda item: (-item[1]["metrics"]["macro_f1"]["mean"], sum(item[1]["fit_seconds"])/len(item[1]["fit_seconds"]), item[0]))
+            winner, original = valid[0]
+            chosen = dict(original["parameters"])
+            tuning = None
+            remaining = deadline - time.monotonic()
+            if config.tune and remaining > 0:
+                study, elapsed = optimize(X, y, folds["folds"], winner, n_trials=config.tuning_trials, timeout=remaining)
+                trials = [{"number": t.number, "status": t.state.name, "value": t.value, "parameters": t.params, "folds": t.user_attrs.get("folds", []), "error": t.user_attrs.get("error")} for t in study.trials]
+                complete = [t for t in study.trials if t.state.name == "COMPLETE" and t.value is not None and math.isfinite(t.value)]
+                if complete and max(complete, key=lambda t: t.value).value > original["metrics"]["macro_f1"]["mean"]:
+                    chosen = max(complete, key=lambda t: t.value).params
+                tuning = {"trials": trials, "elapsed_seconds": elapsed, "default_retained": chosen == original["parameters"]}
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Soft training budget expired before development refit")
+            frozen = {"dataset_hash": dataset.dataset_hash, "split_hash": split.manifest["split_hash"], "cv_fold_hash": folds["cv_fold_hash"], "algorithm": winner, "hyperparameters": chosen, "label_mapping": mapping, "positive_class": str(positive_class)}
+            frozen_hash = _canonical_hash(frozen)
+            report.update(status="frozen", baseline=baseline, candidates=candidates, selected=winner, tuning=tuning, frozen=frozen, frozen_hash=frozen_hash)
+            save()
+            pipeline = make_estimator_pipeline(X, make_classifier(winner, chosen))
+            pipeline.fit(X, y)
+            checkpoint = directory / "checkpoint.joblib"
+            original_labels = [value.item() if isinstance(value, np.generic) else value for value in (negative, positive_class)]
+            joblib.dump({"pipeline": pipeline, "schema": infer_feature_schema(X), "label_mapping": mapping, "original_labels": original_labels, "frozen": frozen, "frozen_hash": frozen_hash}, checkpoint)
+            checkpoint_hash = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+            # The sole final holdout evaluation follows the persisted freeze.
+            holdout_x = split.holdout.loc[:, columns]
+            holdout_y = split.holdout[target_column].map(lambda value: mapping[str(value)]).to_numpy()
+            probability, _ = probability_for_positive(pipeline, holdout_x)
+            evaluation = evaluate_binary(holdout_y, pipeline.predict(holdout_x), probability)
+            frozen_report = {"checkpoint_sha256": checkpoint_hash, "frozen_hash": frozen_hash, "frozen": frozen, "evaluation": evaluation}
+            report_path = directory / "evaluation.json"
+            report_path.write_text(json.dumps(frozen_report, indent=2, allow_nan=False), encoding="utf-8")
+            publish_bundle(Path(model_root), run_id, checkpoint, report_path, {"config_hash": report["config_hash"], **report["provenance"]})
+        report.update(status="completed", model_id=run_id, evaluation=evaluation)
+        save()
+        return report
+    except Exception as error:
+        report.update(status="failed", error=f"{type(error).__name__}: {error}")
+        save()
+        raise
+
+
+def load_run_model(model_root: Path, model_id: str) -> dict:
+    """Load a bundle only from an administrator-controlled trusted model root."""
+    return load_bundle(Path(model_root), model_id)

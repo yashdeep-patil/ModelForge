@@ -39,11 +39,12 @@ class ValidatedDataset:
 
 def _read_bytes(source: bytes | bytearray | str | Path | BinaryIO, config: AppConfig) -> bytes:
     if isinstance(source, (str, Path)):
-        payload = Path(source).read_bytes()
+        with Path(source).open('rb') as stream:
+            payload = stream.read(config.max_csv_bytes + 1)
     elif isinstance(source, (bytes, bytearray)):
         payload = bytes(source)
     else:
-        payload = source.read()
+        payload = source.read(config.max_csv_bytes + 1)
     if not payload:
         raise ValidationError("CSV file is empty")
     if len(payload) > config.max_csv_bytes:
@@ -89,7 +90,15 @@ def load_and_validate_csv(
         text = payload.decode("utf-8")
     except UnicodeDecodeError as error:
         raise ValidationError("CSV must use UTF-8 encoding") from error
-    _headers(text)
+    headers = _headers(text)
+    try:
+        reader = csv.reader(io.StringIO(text, newline=''), strict=True)
+        next(reader)
+        for row in reader:
+            if len(row) != len(headers):
+                raise ValidationError(f"Malformed CSV at line {reader.line_num}: expected {len(headers)} fields, found {len(row)}")
+    except csv.Error as error:
+        raise ValidationError(f"Malformed CSV: {error}") from error
     try:
         frame = pd.read_csv(io.StringIO(text), on_bad_lines="error")
     except (pd.errors.ParserError, UnicodeError) as error:

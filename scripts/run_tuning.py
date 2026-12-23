@@ -12,10 +12,7 @@ from modelforge.data import load_and_validate_csv
 from modelforge.split import split_dataset, _feature_groups
 from modelforge.train import _canonical_hash
 from modelforge.tuning import optimize
-try:
-    from scripts.run_candidates import provenance
-except ModuleNotFoundError:
-    from run_candidates import provenance
+from modelforge.provenance import collect_provenance
 
 ROOT = Path(__file__).resolve().parents[1]
 SPECS = {
@@ -61,7 +58,7 @@ def run(name, trials, timeout):
     target = encoder.transform(development["target"])
     study, elapsed = optimize(features, target, manifest["folds"], algorithm, n_trials=trials, timeout=timeout)
     config = {"algorithm": algorithm, "n_trials": trials, "timeout_seconds": timeout, "seed": 42, "sampler": "TPESampler", "parallel_trials": 1, "model_threads": 2, "search_space": SEARCH_SPACE[algorithm]}
-    info = provenance()
+    info = collect_provenance(ROOT)
     info["dependency_versions"]["optuna"] = importlib.metadata.version("optuna")
     for source in ("src/modelforge/tuning.py", "scripts/run_tuning.py", "requirements.in"):
         info["source_sha256"][source] = hashlib.sha256((ROOT / source).read_bytes()).hexdigest()

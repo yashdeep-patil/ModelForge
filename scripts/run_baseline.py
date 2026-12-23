@@ -19,6 +19,7 @@ from modelforge.config import AppConfig, load_config
 from modelforge.data import load_and_validate_csv
 from modelforge.split import split_dataset
 from modelforge.train import create_stratified_folds, run_dummy_cross_validation, save_fold_manifest
+from modelforge.provenance import collect_provenance
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -26,15 +27,13 @@ DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "reports" / "baseline"
 
 
 def _git_commit() -> str:
-    try:
-        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=PROJECT_ROOT, text=True, stderr=subprocess.DEVNULL).strip()
-    except (OSError, subprocess.CalledProcessError):
-        return "unavailable"
+    return collect_provenance(PROJECT_ROOT)["git_commit"] or "unavailable"
 
 
 def _versions() -> dict[str, str]:
-    return {"python": platform.python_version(), "numpy": np.__version__, "pandas": pd.__version__,
-            "scikit_learn": sklearn.__version__, "modelforge": importlib.metadata.version("modelforge")}
+    versions = collect_provenance(PROJECT_ROOT)["dependency_versions"]
+    return {"python": versions["python"], "numpy": versions["numpy"], "pandas": versions["pandas"],
+            "scikit_learn": versions["scikit-learn"], "modelforge": importlib.metadata.version("modelforge")}
 
 
 def run_baseline(dataset_path: str | Path, *, dataset_name: str, output_dir: str | Path = DEFAULT_OUTPUT_DIR,

@@ -1,0 +1,345 @@
+{
+  "baseline": {
+    "accuracy": 0.631578947368421,
+    "average_precision": 0.3684210526315789,
+    "balanced_accuracy": 0.5,
+    "brier_score": 0.3684210526315789,
+    "calibration_curve": {
+      "fraction_positive": [
+        0.3684210526315789
+      ],
+      "mean_predicted_probability": [
+        0.0
+      ],
+      "n_bins": 10
+    },
+    "confusion_matrix": [
+      [
+        72,
+        0
+      ],
+      [
+        42,
+        0
+      ]
+    ],
+    "macro_f1": 0.3870967741935484,
+    "macro_precision": 0.3157894736842105,
+    "macro_recall": 0.5,
+    "per_class": {
+      "0": {
+        "f1-score": 0.7741935483870968,
+        "precision": 0.631578947368421,
+        "recall": 1.0,
+        "support": 72.0
+      },
+      "1": {
+        "f1-score": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "support": 42.0
+      },
+      "accuracy": 0.631578947368421,
+      "macro avg": {
+        "f1-score": 0.3870967741935484,
+        "precision": 0.3157894736842105,
+        "recall": 0.5,
+        "support": 114.0
+      },
+      "weighted avg": {
+        "f1-score": 0.48896434634974534,
+        "precision": 0.39889196675900274,
+        "recall": 0.631578947368421,
+        "support": 114.0
+      }
+    },
+    "roc_auc": 0.5
+  },
+  "baseline_training_seconds": 0.0004349000082584098,
+  "checkpoint": "artifacts\\evaluation\\wdbc-eccb75ea42bea414.joblib",
+  "checkpoint_sha256": "db25f36b49df264c2f38402e96cc97a62a4e6fb5380133654ee19db6e1434d65",
+  "feature_schema": {
+    "feature_kinds": [
+      [
+        "radius1",
+        "numeric"
+      ],
+      [
+        "texture1",
+        "numeric"
+      ],
+      [
+        "perimeter1",
+        "numeric"
+      ],
+      [
+        "area1",
+        "numeric"
+      ],
+      [
+        "smoothness1",
+        "numeric"
+      ],
+      [
+        "compactness1",
+        "numeric"
+      ],
+      [
+        "concavity1",
+        "numeric"
+      ],
+      [
+        "concave_points1",
+        "numeric"
+      ],
+      [
+        "symmetry1",
+        "numeric"
+      ],
+      [
+        "fractal_dimension1",
+        "numeric"
+      ],
+      [
+        "radius2",
+        "numeric"
+      ],
+      [
+        "texture2",
+        "numeric"
+      ],
+      [
+        "perimeter2",
+        "numeric"
+      ],
+      [
+        "area2",
+        "numeric"
+      ],
+      [
+        "smoothness2",
+        "numeric"
+      ],
+      [
+        "compactness2",
+        "numeric"
+      ],
+      [
+        "concavity2",
+        "numeric"
+      ],
+      [
+        "concave_points2",
+        "numeric"
+      ],
+      [
+        "symmetry2",
+        "numeric"
+      ],
+      [
+        "fractal_dimension2",
+        "numeric"
+      ],
+      [
+        "radius3",
+        "numeric"
+      ],
+      [
+        "texture3",
+        "numeric"
+      ],
+      [
+        "perimeter3",
+        "numeric"
+      ],
+      [
+        "area3",
+        "numeric"
+      ],
+      [
+        "smoothness3",
+        "numeric"
+      ],
+      [
+        "compactness3",
+        "numeric"
+      ],
+      [
+        "concavity3",
+        "numeric"
+      ],
+      [
+        "concave_points3",
+        "numeric"
+      ],
+      [
+        "symmetry3",
+        "numeric"
+      ],
+      [
+        "fractal_dimension3",
+        "numeric"
+      ]
+    ],
+    "feature_names": [
+      "radius1",
+      "texture1",
+      "perimeter1",
+      "area1",
+      "smoothness1",
+      "compactness1",
+      "concavity1",
+      "concave_points1",
+      "symmetry1",
+      "fractal_dimension1",
+      "radius2",
+      "texture2",
+      "perimeter2",
+      "area2",
+      "smoothness2",
+      "compactness2",
+      "concavity2",
+      "concave_points2",
+      "symmetry2",
+      "fractal_dimension2",
+      "radius3",
+      "texture3",
+      "perimeter3",
+      "area3",
+      "smoothness3",
+      "compactness3",
+      "concavity3",
+      "concave_points3",
+      "symmetry3",
+      "fractal_dimension3"
+    ]
+  },
+  "frozen": {
+    "algorithm": "logistic_regression",
+    "cv_fold_hash": "d71486d878b7f7adb7cadb1125498b77bfbb5904b9d390e93047d3fc0a606929",
+    "dataset": "wdbc",
+    "dataset_hash": "f0c6e9cfd6530335cdc3fc48c3352a9a4b98dbb279c968e9955620d5c18ab71a",
+    "estimator_parameters": {
+      "C": 0.14445251022763064,
+      "class_weight": "balanced",
+      "dual": false,
+      "fit_intercept": true,
+      "intercept_scaling": 1,
+      "l1_ratio": null,
+      "max_iter": 1000,
+      "multi_class": "deprecated",
+      "n_jobs": null,
+      "penalty": "l2",
+      "random_state": 42,
+      "solver": "lbfgs",
+      "tol": 0.0001,
+      "verbose": 0,
+      "warm_start": false
+    },
+    "hyperparameters": {
+      "C": 0.14445251022763064,
+      "class_weight": "balanced"
+    },
+    "label_mapping": {
+      "B": 0,
+      "M": 1
+    },
+    "positive_class": "M",
+    "split_hash": "522968664eaafaa08fe3b0bd93982a5cc37f21ddf62973d310ad39086a224c8f",
+    "tuning_configuration_hash": "0d2d6abaf39af0074968f91891cc36f023ff76073d023f9c01c5c0c2be215bcd",
+    "tuning_report_sha256": "ecf22418f1dbcfb1ec718f4f3aa50d4b2044688fc02aaeefd97b065bcbe5880a"
+  },
+  "frozen_hash": "eccb75ea42bea41486b2fc63da7f69a983c466a505fcba7e5f014a4efbc156c6",
+  "holdout_rows": 114,
+  "limitations": [
+    "One holdout evaluation; results are not used to select or tune the model.",
+    "Subgroup error rates are descriptive, unadjusted and suppressed below 30 records; they do not establish fairness or causality.",
+    "Calibration bins with no samples are omitted."
+  ],
+  "pipeline_size_bytes": 6253,
+  "plot": "reports\\evaluation\\wdbc-eccb75ea42bea414.png",
+  "prediction_latency": {
+    "median_ms": 5.4030500032240525,
+    "p95_ms": 7.500039997103156,
+    "repeats": 100
+  },
+  "probability_classes": [
+    0,
+    1
+  ],
+  "reproduction_reason": null,
+  "subgroups": null,
+  "training_seconds": 0.18040820000169333,
+  "winner": {
+    "accuracy": 0.9824561403508771,
+    "average_precision": 0.9965986394557824,
+    "balanced_accuracy": 0.9811507936507937,
+    "brier_score": 0.02101293639095925,
+    "calibration_curve": {
+      "fraction_positive": [
+        0.0,
+        0.2,
+        0.0,
+        0.0,
+        0.5,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_predicted_probability": [
+        0.021433502385344454,
+        0.16014441008530803,
+        0.21313481914448432,
+        0.3623899906375244,
+        0.5084802080467328,
+        0.6540211989841166,
+        0.7314937707186596,
+        0.8473945041947675,
+        0.9821764198225533
+      ],
+      "n_bins": 10
+    },
+    "confusion_matrix": [
+      [
+        71,
+        1
+      ],
+      [
+        1,
+        41
+      ]
+    ],
+    "macro_f1": 0.9811507936507937,
+    "macro_precision": 0.9811507936507937,
+    "macro_recall": 0.9811507936507937,
+    "per_class": {
+      "0": {
+        "f1-score": 0.9861111111111112,
+        "precision": 0.9861111111111112,
+        "recall": 0.9861111111111112,
+        "support": 72.0
+      },
+      "1": {
+        "f1-score": 0.9761904761904762,
+        "precision": 0.9761904761904762,
+        "recall": 0.9761904761904762,
+        "support": 42.0
+      },
+      "accuracy": 0.9824561403508771,
+      "macro avg": {
+        "f1-score": 0.9811507936507937,
+        "precision": 0.9811507936507937,
+        "recall": 0.9811507936507937,
+        "support": 114.0
+      },
+      "weighted avg": {
+        "f1-score": 0.9824561403508771,
+        "precision": 0.9824561403508771,
+        "recall": 0.9824561403508771,
+        "support": 114.0
+      }
+    },
+    "roc_auc": 0.9976851851851852
+  }
+}

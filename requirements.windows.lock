@@ -41,6 +41,7 @@ joblib==1.5.2
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
 kiwisolver==1.5.1
+llvmlite==0.50.0
 Mako==1.4.3
 MarkupSafe==3.0.4
 matplotlib==3.11.2
@@ -48,6 +49,7 @@ mlflow==3.5.1
 mlflow-skinny==3.5.1
 mlflow-tracing==3.5.1
 narwhals==2.31.0
+numba==0.68.1
 numpy==1.26.4
 opentelemetry-api==1.46.2
 opentelemetry-proto==1.46.2
@@ -80,7 +82,9 @@ requests==2.34.2
 rpds-py==2026.9.1
 scikit-learn==1.7.2
 scipy==1.15.3
+shap==0.46.0
 six==1.17.0
+slicer==0.0.8
 smmap==5.0.3
 SQLAlchemy==2.0.59
 sqlparse==0.6.1

@@ -1,0 +1,336 @@
+{
+  "baseline": {
+    "accuracy": 0.760660106601066,
+    "average_precision": 0.239339893398934,
+    "balanced_accuracy": 0.5,
+    "brier_score": 0.239339893398934,
+    "calibration_curve": {
+      "fraction_positive": [
+        0.239339893398934
+      ],
+      "mean_predicted_probability": [
+        0.0
+      ],
+      "n_bins": 10
+    },
+    "confusion_matrix": [
+      [
+        7421,
+        0
+      ],
+      [
+        2335,
+        0
+      ]
+    ],
+    "macro_f1": 0.43203120451766897,
+    "macro_precision": 0.380330053300533,
+    "macro_recall": 0.5,
+    "per_class": {
+      "0": {
+        "f1-score": 0.8640624090353379,
+        "precision": 0.760660106601066,
+        "recall": 1.0,
+        "support": 7421.0
+      },
+      "1": {
+        "f1-score": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "support": 2335.0
+      },
+      "accuracy": 0.760660106601066,
+      "macro avg": {
+        "f1-score": 0.43203120451766897,
+        "precision": 0.380330053300533,
+        "recall": 0.5,
+        "support": 9756.0
+      },
+      "weighted avg": {
+        "f1-score": 0.657257804166794,
+        "precision": 0.5786037977743451,
+        "recall": 0.760660106601066,
+        "support": 9756.0
+      }
+    },
+    "roc_auc": 0.5
+  },
+  "baseline_training_seconds": 0.003833800001302734,
+  "checkpoint": "artifacts\\evaluation\\adult-92f157f65cb130b7.joblib",
+  "checkpoint_sha256": "964ce632a1767f6cf7809d6619ee1e0a99e4e8e2e9e7e48a1973c908849181bc",
+  "feature_schema": {
+    "feature_kinds": [
+      [
+        "age",
+        "numeric"
+      ],
+      [
+        "workclass",
+        "categorical"
+      ],
+      [
+        "fnlwgt",
+        "numeric"
+      ],
+      [
+        "education",
+        "categorical"
+      ],
+      [
+        "education-num",
+        "numeric"
+      ],
+      [
+        "marital-status",
+        "categorical"
+      ],
+      [
+        "occupation",
+        "categorical"
+      ],
+      [
+        "relationship",
+        "categorical"
+      ],
+      [
+        "race",
+        "categorical"
+      ],
+      [
+        "sex",
+        "categorical"
+      ],
+      [
+        "capital-gain",
+        "numeric"
+      ],
+      [
+        "capital-loss",
+        "numeric"
+      ],
+      [
+        "hours-per-week",
+        "numeric"
+      ],
+      [
+        "native-country",
+        "categorical"
+      ]
+    ],
+    "feature_names": [
+      "age",
+      "workclass",
+      "fnlwgt",
+      "education",
+      "education-num",
+      "marital-status",
+      "occupation",
+      "relationship",
+      "race",
+      "sex",
+      "capital-gain",
+      "capital-loss",
+      "hours-per-week",
+      "native-country"
+    ]
+  },
+  "frozen": {
+    "algorithm": "xgboost",
+    "cv_fold_hash": "849bf5550909eea77a916175f685014448b08937ae9331fa2b250ec175d16bcb",
+    "dataset": "adult",
+    "dataset_hash": "16bfe613109ecadc8b3536d27ca7a7d98bea2d2db1e4be172b9830679da70fe0",
+    "estimator_parameters": {
+      "base_score": null,
+      "booster": null,
+      "callbacks": null,
+      "colsample_bylevel": null,
+      "colsample_bynode": null,
+      "colsample_bytree": 0.6624074561769746,
+      "device": "cpu",
+      "early_stopping_rounds": null,
+      "enable_categorical": false,
+      "eval_metric": null,
+      "feature_types": null,
+      "feature_weights": null,
+      "gamma": null,
+      "grow_policy": null,
+      "importance_type": null,
+      "interaction_constraints": null,
+      "learning_rate": 0.1205712628744377,
+      "max_bin": null,
+      "max_cat_threshold": null,
+      "max_cat_to_onehot": null,
+      "max_delta_step": null,
+      "max_depth": 7,
+      "max_leaves": null,
+      "min_child_weight": null,
+      "missing": "nan",
+      "monotone_constraints": null,
+      "multi_strategy": null,
+      "n_estimators": 106,
+      "n_jobs": 2,
+      "num_parallel_tree": null,
+      "objective": "binary:logistic",
+      "random_state": 42,
+      "reg_alpha": null,
+      "reg_lambda": 0.004207053950287938,
+      "sampling_method": null,
+      "scale_pos_weight": null,
+      "subsample": 0.8394633936788146,
+      "tree_method": "hist",
+      "validate_parameters": null,
+      "verbosity": null
+    },
+    "hyperparameters": {
+      "colsample_bytree": 0.6624074561769746,
+      "learning_rate": 0.1205712628744377,
+      "max_depth": 7,
+      "n_estimators": 106,
+      "reg_lambda": 0.004207053950287938,
+      "subsample": 0.8394633936788146
+    },
+    "label_mapping": {
+      "<=50K": 0,
+      ">50K": 1
+    },
+    "positive_class": ">50K",
+    "split_hash": "13697ec5abaafc4048b05975cb15eb28a4c3d7a31d53dd4f12ffe04dd57d689e",
+    "tuning_configuration_hash": "dc66cf0ad442b5a800853b2dd8e42d9766db636ef6ec073ade68f602532d6fe4",
+    "tuning_report_sha256": "41c6e626e98e5f6787dc15cd1bf3d9b3f2ef8f4c0002106334b88aed16e96089"
+  },
+  "frozen_hash": "92f157f65cb130b7a028b09792028c4d08ccc027283ecd9fc8134eb9adcf010d",
+  "holdout_rows": 9756,
+  "limitations": [
+    "One holdout evaluation; results are not used to select or tune the model.",
+    "Subgroup error rates are descriptive, unadjusted and suppressed below 30 records; they do not establish fairness or causality.",
+    "Calibration bins with no samples are omitted."
+  ],
+  "pipeline_size_bytes": 521135,
+  "plot": "reports\\evaluation\\adult-92f157f65cb130b7.png",
+  "prediction_latency": {
+    "median_ms": 15.02489999984391,
+    "p95_ms": 20.656925002549542,
+    "repeats": 100
+  },
+  "probability_classes": [
+    0,
+    1
+  ],
+  "reproduction_reason": null,
+  "subgroups": {
+    "race": {
+      "Amer-Indian-Eskimo": {
+        "error_rate": 0.07142857142857142,
+        "n": 98,
+        "suppressed": false
+      },
+      "Asian-Pac-Islander": {
+        "error_rate": 0.17891373801916932,
+        "n": 313,
+        "suppressed": false
+      },
+      "Black": {
+        "error_rate": 0.07338444687842278,
+        "n": 913,
+        "suppressed": false
+      },
+      "Other": {
+        "error_rate": 0.11764705882352941,
+        "n": 85,
+        "suppressed": false
+      },
+      "White": {
+        "error_rate": 0.13178387444590872,
+        "n": 8347,
+        "suppressed": false
+      }
+    },
+    "sex": {
+      "Female": {
+        "error_rate": 0.06656580937972768,
+        "n": 3305,
+        "suppressed": false
+      },
+      "Male": {
+        "error_rate": 0.15811502092698806,
+        "n": 6451,
+        "suppressed": false
+      }
+    }
+  },
+  "training_seconds": 1.851603500006604,
+  "winner": {
+    "accuracy": 0.8728987289872898,
+    "average_precision": 0.8241362682295066,
+    "balanced_accuracy": 0.8006625102038403,
+    "brier_score": 0.08995371119313161,
+    "calibration_curve": {
+      "fraction_positive": [
+        0.024843542575384032,
+        0.16521739130434782,
+        0.25859247135842883,
+        0.30085470085470084,
+        0.3938144329896907,
+        0.5408970976253298,
+        0.6143250688705234,
+        0.723342939481268,
+        0.8675213675213675,
+        0.9851632047477745
+      ],
+      "mean_predicted_probability": [
+        0.022778673233743333,
+        0.14614081791839245,
+        0.24883845936257007,
+        0.3495326798186343,
+        0.44799751694669426,
+        0.5485361226315864,
+        0.651106954113511,
+        0.7483508616084668,
+        0.8400780637549539,
+        0.9870015887725955
+      ],
+      "n_bins": 10
+    },
+    "confusion_matrix": [
+      [
+        6970,
+        451
+      ],
+      [
+        789,
+        1546
+      ]
+    ],
+    "macro_f1": 0.8160358249482662,
+    "macro_precision": 0.8362364399802436,
+    "macro_recall": 0.8006625102038403,
+    "per_class": {
+      "0": {
+        "f1-score": 0.9183135704874835,
+        "precision": 0.898311638097693,
+        "recall": 0.9392265193370166,
+        "support": 7421.0
+      },
+      "1": {
+        "f1-score": 0.7137580794090489,
+        "precision": 0.7741612418627942,
+        "recall": 0.6620985010706638,
+        "support": 2335.0
+      },
+      "accuracy": 0.8728987289872898,
+      "macro avg": {
+        "f1-score": 0.8160358249482662,
+        "precision": 0.8362364399802436,
+        "recall": 0.8006625102038403,
+        "support": 9756.0
+      },
+      "weighted avg": {
+        "f1-score": 0.8693552810586043,
+        "precision": 0.868597495497397,
+        "recall": 0.8728987289872898,
+        "support": 9756.0
+      }
+    },
+    "roc_auc": 0.924905334043935
+  }
+}

@@ -3,20 +3,14 @@ from __future__ import annotations
 
 import json
 import time
-import subprocess
-import platform
-import importlib.metadata
-import hashlib
 import math
 from dataclasses import asdict
 from pathlib import Path
 
-import numpy as np
-from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import LabelEncoder
 from threadpoolctl import threadpool_limits
-from xgboost import XGBClassifier
+from modelforge.models import make_classifier, DEFAULT_PARAMETERS
+from modelforge.provenance import collect_provenance
 
 from modelforge.config import AppConfig
 from modelforge.data import load_and_validate_csv
@@ -44,16 +38,7 @@ def json_value(value):
 
 def provenance() -> dict:
     """Capture environment and source state; unavailable Git is explicit."""
-    try:
-        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL).strip()
-        dirty = bool(subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=all"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL).strip())
-    except (OSError, subprocess.CalledProcessError):
-        commit, dirty = None, None
-    versions = {name: importlib.metadata.version(name) for name in ("numpy", "pandas", "scipy", "scikit-learn", "xgboost-cpu", "threadpoolctl", "PyYAML")}
-    versions["python"] = platform.python_version()
-    sources = ("src/modelforge/preprocess.py", "src/modelforge/data.py", "src/modelforge/split.py", "scripts/run_candidates.py", "configs/default.yaml")
-    return {"git_commit": commit, "git_dirty": dirty, "dependency_versions": versions,
-            "source_sha256": {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in sources}}
+    return collect_provenance(ROOT)
 
 
 def fit_candidates(X, encoded, folds, models, *, deadline_seconds=DEADLINE_SECONDS, clock=None):
@@ -114,11 +99,7 @@ def run(dataset_path: Path, baseline_path: Path, output_path: Path) -> dict:
             raise ValueError("Invalid or leaking fold definition")
     labels = LabelEncoder().fit(y)
     encoded = labels.transform(y)
-    models = {
-        "logistic_regression": LogisticRegression(max_iter=1000, random_state=42),
-        "random_forest": RandomForestClassifier(n_estimators=100, max_depth=15, random_state=42, n_jobs=2),
-        "xgboost": XGBClassifier(n_estimators=100, max_depth=5, learning_rate=0.1, random_state=42, n_jobs=2, tree_method="hist", device="cpu"),
-    }
+    models = {name: make_classifier(name, parameters) for name, parameters in DEFAULT_PARAMETERS.items()}
     config = asdict(AppConfig())
     report = {"dataset_hash": dataset.dataset_hash, "split_hash": split.manifest["split_hash"], "cv_fold_hash": digest, "label_mapping": [str(x) for x in labels.classes_], "deadline_seconds": DEADLINE_SECONDS, "configuration": config, "configuration_hash": _canonical_hash(config), "provenance": provenance()}
     report["candidates"], report["elapsed_seconds"] = fit_candidates(X, encoded, folds["folds"], models)
