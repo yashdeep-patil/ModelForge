@@ -1,0 +1,70 @@
+"""Development-only Optuna tuning over pre-existing CV folds."""
+from __future__ import annotations
+
+import time
+import numpy as np
+import optuna
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import f1_score
+from threadpoolctl import threadpool_limits
+from xgboost import XGBClassifier
+
+from .preprocess import make_estimator_pipeline
+
+
+class SoftDeadline(Exception):
+    """Deadline expired between fits; an active fit is never interrupted."""
+
+
+def suggest(trial, algorithm):
+    if algorithm == "logistic_regression":
+        return {"C": trial.suggest_float("C", 0.001, 100, log=True), "class_weight": trial.suggest_categorical("class_weight", [None, "balanced"])}
+    if algorithm == "random_forest":
+        return {"n_estimators": trial.suggest_int("n_estimators", 50, 200), "max_depth": trial.suggest_int("max_depth", 5, 20), "min_samples_split": trial.suggest_int("min_samples_split", 2, 20), "min_samples_leaf": trial.suggest_int("min_samples_leaf", 1, 10), "max_features": trial.suggest_categorical("max_features", ["sqrt", "log2"]), "class_weight": trial.suggest_categorical("class_weight", [None, "balanced"])}
+    if algorithm == "xgboost":
+        return {"n_estimators": trial.suggest_int("n_estimators", 50, 200), "max_depth": trial.suggest_int("max_depth", 3, 7), "learning_rate": trial.suggest_float("learning_rate", .01, .3, log=True), "subsample": trial.suggest_float("subsample", .6, 1.), "colsample_bytree": trial.suggest_float("colsample_bytree", .6, 1.), "reg_lambda": trial.suggest_float("reg_lambda", .001, 10., log=True)}
+    raise ValueError(f"Unknown algorithm: {algorithm}")
+
+
+def estimator(algorithm, parameters):
+    if algorithm == "logistic_regression":
+        return LogisticRegression(max_iter=1000, random_state=42, **parameters)
+    if algorithm == "random_forest":
+        return RandomForestClassifier(random_state=42, n_jobs=2, **parameters)
+    if algorithm == "xgboost":
+        return XGBClassifier(random_state=42, n_jobs=2, device="cpu", tree_method="hist", **parameters)
+    raise ValueError(f"Unknown algorithm: {algorithm}")
+
+
+def optimize(features, target, folds, algorithm, *, n_trials=15, timeout=600, clock=time.monotonic):
+    """Optimize only supplied development data with a sequential seeded sampler."""
+    if n_trials < 1 or timeout <= 0 or len(folds) != 5:
+        raise ValueError("Positive trial count, timeout, and exactly five folds required")
+    started = clock()
+    study = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=42))
+    def objective(trial):
+        params = suggest(trial, algorithm)
+        metrics = []
+        try:
+            for fold in folds:
+                if clock() - started >= timeout:
+                    raise SoftDeadline("Soft deadline reached before next fit")
+                train, valid = fold["train_indices"], fold["validation_indices"]
+                pipe = make_estimator_pipeline(features.iloc[train], estimator(algorithm, params))
+                before = clock()
+                pipe.fit(features.iloc[train], target[train])
+                duration = clock() - before
+                score = float(f1_score(target[valid], pipe.predict(features.iloc[valid]), average="macro", zero_division=0))
+                metrics.append({"fold": fold["fold"], "macro_f1": score, "fit_seconds": duration})
+                trial.set_user_attr("folds", metrics)
+            return float(np.mean([entry["macro_f1"] for entry in metrics]))
+        except SoftDeadline as exc:
+            trial.set_user_attr("reason", str(exc))
+            raise optuna.TrialPruned(str(exc)) from exc
+        except Exception as exc:
+            trial.set_user_attr("error", f"{type(exc).__name__}: {exc}")
+            raise
+    with threadpool_limits(limits=2):
+        study.optimize(objective, n_trials=n_trials, timeout=timeout, n_jobs=1, catch=(Exception,))
+    return study, clock() - started
