@@ -16,11 +16,11 @@ def collect_provenance(root: Path | None = None) -> dict:
     except (OSError, subprocess.CalledProcessError):
         commit, dirty = None, None
     versions = {}
-    for name in ("numpy", "pandas", "scipy", "scikit-learn", "xgboost-cpu", "threadpoolctl", "PyYAML", "optuna"):
+    for name in ("numpy", "pandas", "scipy", "scikit-learn", "xgboost-cpu", "threadpoolctl", "PyYAML", "optuna", "mlflow", "SQLAlchemy"):
         try:
             versions[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:
             versions[name] = None
     versions["python"] = platform.python_version()
-    sources = ("src/modelforge/preprocess.py", "src/modelforge/data.py", "src/modelforge/split.py", "src/modelforge/models.py", "src/modelforge/tuning.py", "src/modelforge/service.py", "configs/default.yaml")
+    sources = ("src/modelforge/preprocess.py", "src/modelforge/data.py", "src/modelforge/split.py", "src/modelforge/models.py", "src/modelforge/tuning.py", "src/modelforge/service.py", "src/modelforge/tracking.py", "configs/default.yaml")
     return {"git_commit": commit, "git_dirty": dirty, "dependency_versions": versions, "source_sha256": {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in sources if (root / name).is_file()}}

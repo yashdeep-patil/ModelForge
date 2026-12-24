@@ -1,0 +1,136 @@
+"""API integration with synthetic data and isolated SQLite databases."""
+import json
+import uuid
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from api.main import create_app
+from modelforge.database import ActiveExperiment, Dataset, Experiment, ModelArtifact, PredictionEvent, make_engine
+
+
+@pytest.fixture
+def setup(tmp_path, monkeypatch):
+    url = f"sqlite:///{(tmp_path / 'api.db').as_posix()}"
+    monkeypatch.setenv("MODELFORGE_DATABASE_URL", url)
+    command.upgrade(Config("alembic.ini"), "head")
+    app = create_app(url, tmp_path / "runtime")
+    with TestClient(app) as client:
+        yield client, app
+
+
+def csv_data(task):
+    if task == "classification":
+        return "x,kind,target\n" + "".join(f"{i},{'a' if i % 2 else 'b'},{'yes' if i % 2 else 'no'}\n" for i in range(60))
+    return "x,kind,target\n" + "".join(f"{i},{'a' if i % 2 else 'b'},{i * 1.5}\n" for i in range(60))
+
+
+@pytest.mark.parametrize("task,algorithm", [("classification", "logistic_regression"), ("regression", "ridge")])
+def test_complete_workflow(setup, task, algorithm):
+    client, app = setup
+    assert client.get("/ready").status_code == 200
+    uploaded = client.post("/v1/datasets", files={"file": ("source.csv", csv_data(task), "text/csv")})
+    assert uploaded.status_code == 201
+    dataset = uploaded.json()["id"]
+    assert client.get(f"/v1/datasets/{dataset}").status_code == 200
+    body = {"dataset_id": dataset, "target_column": "target", "task_type": task, "candidates": [algorithm], "budget_seconds": 120}
+    if task == "classification":
+        body["positive_class"] = "yes"
+    response = client.post("/v1/experiments", json=body)
+    assert response.status_code == 202
+    experiment = client.get(f"/v1/experiments/{response.json()['id']}").json()
+    assert experiment["status"] == "completed", experiment
+    model_id = experiment["result"]["model_id"]
+    prediction = client.post("/v1/predict", json={"model_id": model_id, "rows": [{"x": 13, "kind": "a"}]})
+    assert prediction.status_code == 200, prediction.text
+    assert len(prediction.json()["predictions"]) == 1
+    assert client.get(f"/v1/models/{model_id}").status_code == 200
+    assert len(client.get("/v1/models").json()) == 1
+    with app.state.sessions() as session:
+        event = session.scalar(select(PredictionEvent))
+        assert event.row_count == 1 and not hasattr(event, "rows")
+
+
+def test_validation_lock_and_foreign_keys(setup):
+    client, app = setup
+    assert client.post("/v1/datasets", files={"file": ("x.csv", "a,b\n1\n", "text/csv")}).status_code == 422
+    response = client.post("/v1/datasets", files={"file": ("x.csv", csv_data("regression"), "text/csv")})
+    dataset = response.json()["id"]
+    exp_id = str(uuid.uuid4())
+    with app.state.sessions.begin() as session:
+        session.add(Experiment(id=exp_id, dataset_id=dataset, status="running", config_json="{}"))
+        session.flush()
+        session.add(ActiveExperiment(id=1, experiment_id=exp_id))
+    assert client.post("/v1/experiments", json={"dataset_id": dataset, "target_column": "target", "task_type": "regression"}).status_code == 409
+    with pytest.raises(IntegrityError):
+        with app.state.sessions.begin() as session:
+            session.add(ModelArtifact(id="bad", experiment_id="missing"))
+    assert client.post("/v1/experiments", json={"dataset_id": dataset, "target_column": "target", "task_type": "regression", "budget_seconds": -1}).status_code == 422
+    assert client.post("/v1/experiments", json={"dataset_id": dataset, "target_column": "target", "task_type": "regression", "candidates": []}).status_code == 422
+    assert client.get("/health").headers["x-request-id"]
+
+
+def test_startup_recovery(tmp_path, monkeypatch):
+    url = f"sqlite:///{(tmp_path / 'recovery.db').as_posix()}"
+    monkeypatch.setenv("MODELFORGE_DATABASE_URL", url)
+    command.upgrade(Config("alembic.ini"), "head")
+    app = create_app(url, tmp_path / "runtime")
+    with app.state.sessions.begin() as session:
+        session.add(Dataset(id="dataset", path="dataset.csv", sha256="a" * 64, size_bytes=1))
+        session.flush()
+        session.add(Experiment(id="experiment", dataset_id="dataset", status="running", config_json="{}"))
+        session.flush()
+        session.add(ActiveExperiment(id=1, experiment_id="experiment"))
+    with TestClient(app) as client:
+        assert client.get("/v1/experiments/experiment").json()["status"] == "interrupted"
+        with app.state.sessions() as session:
+            assert session.get(ActiveExperiment, 1) is None
+
+
+def test_upload_and_transport_limits(setup):
+    client, _ = setup
+    response = client.post("/v1/datasets", content=b"x", headers={"content-length": str(22 * 1024 * 1024)})
+    assert response.status_code == 413
+    assert response.headers["x-request-id"]
+    response = client.post("/v1/datasets", files={"file": ("large.csv", b"x" * (20 * 1024 * 1024 + 1), "text/csv")})
+    assert response.status_code == 413
+
+
+def test_mssql_encryption_policy():
+    with pytest.raises(ValueError, match="require Encrypt"):
+        make_engine("mssql+pyodbc://server/db?driver=ODBC+Driver+18+for+SQL+Server")
+    with pytest.raises(ValueError, match="local machine"):
+        make_engine("mssql+pyodbc://remote.example/db?Encrypt=yes&TrustServerCertificate=yes")
+
+
+def test_concurrent_admission_and_failure_releases_slot(setup, monkeypatch):
+    client, app = setup
+    dataset = client.post("/v1/datasets", files={"file": ("x.csv", csv_data("regression"), "text/csv")}).json()["id"]
+    entered, release = threading.Event(), threading.Event()
+
+    def fail_training(*args, **kwargs):
+        entered.set()
+        assert release.wait(30)
+        raise ValueError("synthetic training failure")
+
+    monkeypatch.setattr("api.main.run_automl", fail_training)
+    body = {"dataset_id": dataset, "target_column": "target", "task_type": "regression"}
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        first = executor.submit(client.post, "/v1/experiments", json=body)
+        try:
+            assert entered.wait(30)
+            second = client.post("/v1/experiments", json=body)
+            assert second.status_code == 409
+        finally:
+            release.set()
+        response = first.result(timeout=30)
+    experiment = client.get(f"/v1/experiments/{response.json()['id']}").json()
+    assert experiment["status"] == "failed" and "synthetic training failure" in experiment["error"]
+    with app.state.sessions() as session:
+        assert session.get(ActiveExperiment, 1) is None

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import BinaryIO, Iterable
 
 import pandas as pd
+import numpy as np
 
 from .config import AppConfig
 
@@ -27,6 +28,7 @@ class ValidatedDataset:
     row_ids: pd.Series
     dataset_hash: str
     duplicates_removed: int
+    task_type: str = "classification"
 
     @property
     def features(self) -> pd.DataFrame:
@@ -82,6 +84,7 @@ def load_and_validate_csv(
     target_column: str,
     excluded_columns: Iterable[str] = (),
     config: AppConfig = AppConfig(),
+    task_type: str = "classification",
 ) -> ValidatedDataset:
     """Read an UTF-8 CSV and enforce the v1 binary-classification contract."""
 
@@ -122,20 +125,28 @@ def load_and_validate_csv(
     feature_columns = tuple(column for column in frame.columns if column not in set(excluded) | {target_column})
     if not feature_columns:
         raise ValidationError("No usable features remain after explicit exclusions")
-    labels = frame[target_column].value_counts(dropna=False)
-    if labels.size != 2:
-        raise ValidationError("Only binary classification is supported in v1")
-    if (labels < config.cv_folds).any():
-        raise ValidationError(
-            f"Each target class needs at least {config.cv_folds} rows for stratified CV"
-        )
+    if task_type not in {"classification", "regression"}:
+        raise ValidationError("Task type must be classification or regression")
+    if task_type == "classification":
+        labels = frame[target_column].value_counts(dropna=False)
+        if labels.size != 2:
+            raise ValidationError("Only binary classification is supported in v1")
+        if (labels < config.cv_folds).any():
+            raise ValidationError(f"Each target class needs at least {config.cv_folds} rows for stratified CV")
+    else:
+        if not pd.api.types.is_numeric_dtype(frame[target_column]) or not np.isfinite(frame[target_column].to_numpy(dtype=float)).all():
+            raise ValidationError("Regression target must contain finite numeric values")
+        if frame[target_column].nunique() < 2:
+            raise ValidationError("Regression target must not be constant")
     original_positions = pd.Series(range(len(frame)), index=frame.index)
     duplicate_mask = frame.duplicated(keep="first")
     duplicates_removed = int(duplicate_mask.sum())
     frame = frame.loc[~duplicate_mask].copy()
     positions = original_positions.loc[frame.index]
-    if frame[target_column].value_counts().size != 2 or (frame[target_column].value_counts() < config.cv_folds).any():
+    if task_type == "classification" and (frame[target_column].value_counts().size != 2 or (frame[target_column].value_counts() < config.cv_folds).any()):
         raise ValidationError("Exact duplicate removal leaves insufficient examples for stratified CV")
+    if task_type == "regression" and (len(frame) < config.cv_folds + 2 or frame[target_column].nunique() < 2):
+        raise ValidationError("Exact duplicate removal leaves insufficient regression examples")
     row_ids = pd.Series(
         [_stable_row_id(row, int(position)) for position, (_, row) in zip(positions, frame.iterrows())],
         index=frame.index,
@@ -148,4 +159,5 @@ def load_and_validate_csv(
         row_ids=row_ids,
         dataset_hash=hashlib.sha256(payload).hexdigest(),
         duplicates_removed=duplicates_removed,
+        task_type=task_type,
     )

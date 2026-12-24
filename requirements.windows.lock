@@ -69,6 +69,7 @@ pydantic==2.12.4
 pydantic_core==2.41.5
 pydeck==0.9.4
 Pygments==2.21.1
+pyodbc==5.3.0
 pyparsing==3.3.4
 pytest==8.4.2
 python-dateutil==2.9.0.post0

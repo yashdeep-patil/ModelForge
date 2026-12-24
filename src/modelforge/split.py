@@ -37,6 +37,16 @@ def split_dataset(dataset: ValidatedDataset, config: AppConfig = AppConfig()) ->
 
     features, target = dataset.features, dataset.target
     groups = _feature_groups(features)
+    if dataset.task_type == "regression":
+        if groups.duplicated(keep=False).any():
+            raise ValidationError("Duplicate feature groups are unsupported for regression splitting")
+        development_idx, holdout_idx = train_test_split(list(range(len(dataset.frame))), test_size=config.holdout_fraction, random_state=config.random_seed)
+        development, holdout = dataset.frame.iloc[development_idx].copy(), dataset.frame.iloc[holdout_idx].copy()
+        if len(development) < config.cv_folds * 2 or len(holdout) < 2:
+            raise ValidationError("Regression split requires at least two holdout and two rows per CV fold")
+        manifest = {"dataset_hash": dataset.dataset_hash, "task_type": "regression", "seed": config.random_seed, "holdout_fraction": config.holdout_fraction, "cv_folds": config.cv_folds, "duplicates_removed": dataset.duplicates_removed, "development_indices": [int(i) for i in development_idx], "holdout_indices": [int(i) for i in holdout_idx], "development_row_ids": dataset.row_ids.iloc[development_idx].tolist(), "holdout_row_ids": dataset.row_ids.iloc[holdout_idx].tolist()}
+        manifest["split_hash"] = hashlib.sha256(json.dumps(manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
+        return DatasetSplit(development, holdout, manifest)
     labels_by_group = pd.DataFrame({"group": groups, "target": target}).groupby("group")["target"].nunique()
     if (labels_by_group > 1).any():
         raise ValidationError("Identical feature rows have conflicting target labels; grouping is ambiguous")

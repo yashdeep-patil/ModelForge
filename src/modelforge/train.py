@@ -10,7 +10,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import StratifiedKFold, KFold
 
 from .config import AppConfig
 from .data import ValidationError
@@ -68,6 +68,20 @@ def save_fold_manifest(manifest: dict[str, Any], path: str | Path) -> None:
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def create_regression_folds(development: pd.DataFrame, *, target_column: str, row_ids: list[str], config: AppConfig = AppConfig()) -> dict:
+    """Generate deterministic KFold indices and reject duplicate feature leakage."""
+    if len(development) != len(row_ids) or len(set(row_ids)) != len(row_ids):
+        raise ValidationError("Invalid development row identifiers")
+    groups = _feature_groups(development.drop(columns=[target_column])).reset_index(drop=True)
+    if groups.duplicated().any():
+        raise ValidationError("Duplicate feature groups are unsupported for regression CV")
+    splitter = KFold(n_splits=config.cv_folds, shuffle=True, random_state=config.random_seed)
+    folds = [{"fold": i, "train_indices": train.tolist(), "validation_indices": valid.tolist()} for i, (train, valid) in enumerate(splitter.split(development))]
+    manifest = {"task_type": "regression", "cv_folds": config.cv_folds, "seed": config.random_seed, "development_row_ids": row_ids, "folds": folds}
+    manifest["cv_fold_hash"] = _canonical_hash(manifest)
+    return manifest
 
 
 def run_dummy_cross_validation(development: pd.DataFrame, *, target_column: str, fold_manifest: dict[str, Any]) -> dict[str, Any]:

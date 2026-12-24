@@ -1,5 +1,9 @@
 # ModelForge raw datasets
 
+## Auto MPG regression benchmark
+
+The [UCI Auto MPG dataset (ID 9)](https://archive.ics.uci.edu/dataset/9/auto-mpg) is licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cite: Quinlan, R. (1993), *Auto MPG* [Dataset], UCI Machine Learning Repository, https://doi.org/10.24432/C5859H. Retrieved 2026-12-24 using `ucimlrepo`. `scripts/run_regression_benchmark.py` combines UCI's feature and target partitions, renames the target to `target`, and saves an ignored raw CSV. UCI's separate identifier partition is not included; missing feature values remain missing. The generated CSV SHA-256 is `8b37e7f59ab236c953dbd750ad6d0e24ef6e67ba4938bb8274824cc1caf0927d`. The benchmark creates a new unique run and holdout each time; preserve the existing run record for reproducibility.
+
 The CSVs in `data/raw/` are source datasets for later development work. They are ignored by Git and are recreated with `python scripts/download_datasets.py`.
 
 ## Retrieval and provenance

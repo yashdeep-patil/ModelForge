@@ -1,0 +1,406 @@
+"""Local, single-worker HTTP interface to the ModelForge engine.
+
+Run Alembic migrations before startup. Only trusted administrators may write
+the runtime/model directory; joblib checksums do not make untrusted files safe.
+"""
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+import os
+import threading
+import uuid
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any, Literal
+
+from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from sqlalchemy import delete, select, text, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.engine import make_url
+
+from modelforge.config import AppConfig
+from modelforge.data import ValidationError, _headers
+from modelforge.database import ActiveExperiment, Dataset, Experiment, ModelArtifact, PredictionEvent, RegistryAlias, make_engine, make_sessions
+from modelforge.predict import predict_batch
+from modelforge.service import RunConfig, load_run_model, run_automl
+
+
+class ExperimentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    dataset_id: str
+    target_column: str = Field(min_length=1, max_length=100)
+    excluded_columns: list[str] = Field(default_factory=list, max_length=100)
+    positive_class: str | int | float | bool | None = None
+    task_type: Literal["classification", "regression"] = "classification"
+    candidates: list[str] | None = None
+    tune: bool = False
+    tuning_trials: int = Field(default=3, ge=1, le=15)
+    budget_seconds: float = Field(default=600, gt=0, le=3600, allow_inf_nan=False)
+    max_feature_cardinality: int = Field(default=1000, ge=2, le=100000)
+
+    @model_validator(mode="after")
+    def check_config(self):
+        self.run_config()
+        if self.task_type == "classification" and self.positive_class is None:
+            raise ValueError("positive_class is required for classification")
+        return self
+
+    def run_config(self):
+        candidates = self.candidates if self.candidates is not None else (["ridge", "random_forest", "xgboost"] if self.task_type == "regression" else ["logistic_regression", "random_forest", "xgboost"])
+        return RunConfig(task_type=self.task_type, candidates=tuple(candidates), tune=self.tune, tuning_trials=self.tuning_trials, budget_seconds=self.budget_seconds, max_feature_cardinality=self.max_feature_cardinality)
+
+
+class PredictionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    model_id: str | None = Field(default=None, min_length=1, max_length=80)
+    registry_name: str | None = Field(default=None, max_length=100)
+    alias: Literal["candidate", "champion"] | None = None
+    rows: list[dict[str, Any]] = Field(min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def select_model(self):
+        if bool(self.model_id) == bool(self.registry_name and self.alias) or (self.model_id and (self.registry_name or self.alias)):
+            raise ValueError("Specify either model_id or both registry_name and alias")
+        return self
+
+
+class AliasRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    model_id: str = Field(min_length=1, max_length=80)
+
+
+def create_app(database_url: str | None = None, runtime_root: Path | None = None) -> FastAPI:
+    root = Path(runtime_root or os.environ.get("MODELFORGE_RUNTIME_ROOT", "runtime")).resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    uploads = root / "uploads"
+    uploads.mkdir(exist_ok=True)
+    app_database_url = database_url or os.environ.get("MODELFORGE_DATABASE_URL", f"sqlite:///{(root / 'modelforge.db').as_posix()}")
+    engine = make_engine(app_database_url)
+    sessions = make_sessions(engine)
+    tracking_url = os.environ.get("MODELFORGE_MLFLOW_TRACKING_URI", f"sqlite:///{(root / 'mlflow.db').as_posix()}")
+    app_url, tracking_database_url = make_url(app_database_url), make_url(tracking_url) if tracking_url.startswith("sqlite:") else None
+    same_sqlite_file = bool(tracking_database_url and app_url.get_backend_name() == "sqlite" and app_url.database and tracking_database_url.database and Path(app_url.database).resolve() == Path(tracking_database_url.database).resolve())
+    if tracking_url == app_database_url or same_sqlite_file:
+        raise ValueError("MLflow and application databases must be separate")
+    tracker_lock = threading.RLock()
+    tracker_instance = None
+
+    def tracker():
+        nonlocal tracker_instance
+        with tracker_lock:
+            if tracker_instance is None:
+                from modelforge.tracking import MLflowTracker
+                tracker_instance = MLflowTracker(tracking_url, root / "mlflow-artifacts")
+            return tracker_instance
+
+    @asynccontextmanager
+    async def lifespan(app):
+        # Single worker only: startup recovery assumes no other worker owns jobs.
+        with sessions.begin() as session:
+            session.execute(update(Experiment).where(Experiment.status.in_(["queued", "running"])).values(status="interrupted", error="Process stopped before completion"))
+            session.execute(delete(ActiveExperiment))
+        yield
+        engine.dispose()
+
+    app = FastAPI(title="ModelForge", lifespan=lifespan)
+    app.state.engine = engine
+    app.state.sessions = sessions
+    app.state.tracker = tracker
+
+    @app.middleware("http")
+    async def request_id(request: Request, call_next):
+        request.state.request_id = uuid.uuid4().hex
+        # Bound the entire multipart request before Starlette can spool an
+        # arbitrarily large upload. Leave room for multipart envelope fields.
+        limit = AppConfig().max_csv_bytes + 1024 * 1024
+        length = request.headers.get("content-length")
+        if length and length.isdecimal() and int(length) > limit:
+            response = JSONResponse(status_code=413, content={"error": {"code": "request_too_large", "message": "Request exceeds size limit", "request_id": request.state.request_id}})
+            response.headers["X-Request-ID"] = request.state.request_id
+            return response
+        chunks, size = [], 0
+        async for chunk in request.stream():
+            size += len(chunk)
+            if size > limit:
+                response = JSONResponse(status_code=413, content={"error": {"code": "request_too_large", "message": "Request exceeds size limit", "request_id": request.state.request_id}})
+                response.headers["X-Request-ID"] = request.state.request_id
+                return response
+            chunks.append(chunk)
+        request._body = b"".join(chunks)
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request.state.request_id
+        return response
+
+    @app.exception_handler(HTTPException)
+    async def http_error(request, exc):
+        return JSONResponse(status_code=exc.status_code, content={"error": {"code": "request_error", "message": exc.detail, "request_id": request.state.request_id}})
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request, exc):
+        details = [{key: error[key] for key in ("type", "loc", "msg") if key in error} for error in exc.errors()]
+        return JSONResponse(status_code=422, content={"error": {"code": "validation_error", "message": "Invalid request", "details": details, "request_id": request.state.request_id}})
+
+    @app.exception_handler(Exception)
+    async def internal_error(request, exc):
+        identifier = getattr(request.state, "request_id", uuid.uuid4().hex)
+        return JSONResponse(status_code=500, content={"error": {"code": "internal_error", "message": "Internal server error", "request_id": identifier}}, headers={"X-Request-ID": identifier})
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}
+
+    @app.get("/ready")
+    def ready():
+        try:
+            with engine.connect() as connection:
+                connection.execute(text("SELECT 1"))
+                connection.execute(select(Dataset.id).limit(1))
+        except Exception:
+            raise HTTPException(503, "Database unavailable or migrations missing")
+        return {"status": "ready"}
+
+    @app.post("/v1/datasets", status_code=201)
+    async def upload_dataset(file: UploadFile = File(...)):
+        limit = AppConfig().max_csv_bytes
+        chunks, size = [], 0
+        while True:
+            chunk = await file.read(min(65536, limit + 1 - size))
+            if not chunk:
+                break
+            chunks.append(chunk); size += len(chunk)
+            if size > limit:
+                raise HTTPException(413, "CSV exceeds upload limit")
+        payload = b"".join(chunks)
+        try:
+            decoded = payload.decode("utf-8")
+            headers = _headers(decoded)
+            reader = csv.reader(io.StringIO(decoded, newline=""), strict=True)
+            next(reader)
+            count = 0
+            for row in reader:
+                if len(row) != len(headers):
+                    raise ValueError("Inconsistent CSV row width")
+                count += 1
+                if count > AppConfig().max_rows:
+                    raise ValueError("Too many rows")
+            if not count or len(headers) > AppConfig().max_columns:
+                raise ValueError("Invalid CSV dimensions")
+        except (UnicodeError, csv.Error, ValueError) as exc:
+            raise HTTPException(422, f"Invalid CSV: {exc}")
+        dataset_id = str(uuid.uuid4())
+        name = dataset_id + ".csv"
+        path = uploads / name
+        path.write_bytes(payload)
+        try:
+            with sessions.begin() as session:
+                session.add(Dataset(id=dataset_id, path=name, sha256=hashlib.sha256(payload).hexdigest(), size_bytes=size))
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
+        return {"id": dataset_id, "sha256": hashlib.sha256(payload).hexdigest(), "size_bytes": size}
+
+    @app.get("/v1/datasets/{dataset_id}")
+    def get_dataset(dataset_id: str):
+        with sessions() as session:
+            item = session.get(Dataset, dataset_id)
+            if item is None:
+                raise HTTPException(404, "Dataset not found")
+            return {"id": item.id, "sha256": item.sha256, "size_bytes": item.size_bytes, "created_at": item.created_at}
+
+    def run_background(experiment_id: str, dataset_path: Path, dataset_hash: str, request: ExperimentRequest):
+        try:
+            with sessions.begin() as session:
+                item = session.get(Experiment, experiment_id)
+                item.status = "running"
+            if dataset_path.is_symlink() or hashlib.sha256(dataset_path.read_bytes()).hexdigest() != dataset_hash:
+                raise ValueError("Stored dataset integrity check failed")
+            def record_run_id(run_id):
+                with sessions.begin() as session:
+                    session.get(Experiment, experiment_id).mlflow_run_id = run_id
+            result = run_automl(dataset_path, target_column=request.target_column, excluded_columns=tuple(request.excluded_columns), positive_class=request.positive_class, config=request.run_config(), run_root=root / "runs", model_root=root / "models", tracker=tracker(), on_tracking_start=record_run_id)
+            with sessions.begin() as session:
+                item = session.get(Experiment, experiment_id)
+                item.status = "completed"
+                item.result_json = json.dumps(result, allow_nan=False)
+                tracking = result["tracking"]
+                item.mlflow_run_id = tracking["run_id"]
+                session.add(ModelArtifact(id=result["model_id"], experiment_id=experiment_id, registry_name=tracking["registry_name"], registry_version=tracking["registry_version"], bundle_sha256=tracking["bundle_sha256"], model_sha256=tracking["model_sha256"]))
+                session.execute(delete(ActiveExperiment).where(ActiveExperiment.experiment_id == experiment_id))
+        except Exception as exc:
+            with sessions.begin() as session:
+                item = session.get(Experiment, experiment_id)
+                if item:
+                    item.status = "failed"
+                    item.error = f"{type(exc).__name__}: {exc}"[:4000]
+                session.execute(delete(ActiveExperiment).where(ActiveExperiment.experiment_id == experiment_id))
+
+    @app.post("/v1/experiments", status_code=202)
+    def start_experiment(body: ExperimentRequest, background: BackgroundTasks):
+        experiment_id = str(uuid.uuid4())
+        try:
+            with sessions.begin() as session:
+                dataset = session.get(Dataset, body.dataset_id)
+                if dataset is None:
+                    raise HTTPException(404, "Dataset not found")
+                if dataset.path != dataset.id + ".csv":
+                    raise HTTPException(500, "Invalid stored dataset path")
+                path, dataset_hash = uploads / dataset.path, dataset.sha256
+                session.add(Experiment(id=experiment_id, dataset_id=dataset.id, status="queued", config_json=body.model_dump_json()))
+                session.flush()
+                session.add(ActiveExperiment(id=1, experiment_id=experiment_id))
+                session.flush()
+        except IntegrityError:
+            raise HTTPException(409, "An experiment is already active")
+        background.add_task(run_background, experiment_id, path, dataset_hash, body)
+        return {"id": experiment_id, "status": "queued"}
+
+    def experiment_json(item):
+        return {"id": item.id, "dataset_id": item.dataset_id, "status": item.status, "config": json.loads(item.config_json), "result": json.loads(item.result_json) if item.result_json else None, "error": item.error, "created_at": item.created_at, "updated_at": item.updated_at}
+
+    @app.get("/v1/experiments")
+    def list_experiments():
+        with sessions() as session:
+            return [experiment_json(item) for item in session.scalars(select(Experiment).order_by(Experiment.created_at.desc()).limit(100))]
+
+    @app.get("/v1/experiments/{experiment_id}")
+    def get_experiment(experiment_id: str):
+        with sessions() as session:
+            item = session.get(Experiment, experiment_id)
+            if not item:
+                raise HTTPException(404, "Experiment not found")
+            return experiment_json(item)
+
+    def reference(session, item):
+        experiment = session.get(Experiment, item.experiment_id)
+        return {"model_id": item.id, "run_id": experiment.mlflow_run_id, "registry_name": item.registry_name, "registry_version": item.registry_version, "bundle_sha256": item.bundle_sha256, "model_sha256": item.model_sha256}
+
+    @app.get("/v1/experiments/{experiment_id}/tracking")
+    def experiment_tracking(experiment_id: str):
+        with sessions() as session:
+            item = session.get(Experiment, experiment_id)
+            if not item:
+                raise HTTPException(404, "Experiment not found")
+            artifact = session.scalar(select(ModelArtifact).where(ModelArtifact.experiment_id == item.id))
+            if not item.mlflow_run_id:
+                raise HTTPException(404, "No registered tracking reference")
+            if not artifact:
+                return {"run_id": item.mlflow_run_id, "status": item.status, "registry": None}
+            ref = reference(session, artifact)
+            try:
+                tracker().verify(ref, root / "models")
+            except Exception:
+                raise HTTPException(503, "Tracking or registry reference could not be verified")
+            return ref
+
+    @app.get("/v1/registry/versions")
+    def registry_versions():
+        with sessions() as session:
+            records = [reference(session, item) for item in session.scalars(select(ModelArtifact).where(ModelArtifact.registry_version.is_not(None)))]
+            try:
+                for record in records:
+                    tracker().verify(record, root / "models")
+                known = {(record["registry_name"], record["registry_version"]) for record in records}
+                actual = set()
+                for name in ("modelforge-classification", "modelforge-regression"):
+                    actual.update((name, str(version.version)) for version in tracker().client.search_model_versions(f"name = '{name}'"))
+                if known != actual:
+                    raise HTTPException(409, "Registry versions disagree with application database; reconciliation required")
+            except HTTPException:
+                raise
+            except Exception:
+                raise HTTPException(503, "Registry references could not be verified")
+            return records
+
+    def change_alias(name: str, alias: str, model_id: str, *, require_previous: bool = False):
+        if alias not in {"candidate", "champion"}:
+            raise HTTPException(422, "Unsupported registry alias")
+        with tracker_lock:
+            with sessions.begin() as session:
+                item = session.get(ModelArtifact, model_id)
+                if not item or item.registry_name != name or not item.registry_version:
+                    raise HTTPException(404, "Registered model version not found")
+                ref = reference(session, item)
+                current = session.get(RegistryAlias, (name, alias))
+                current_item = session.get(ModelArtifact, current.model_id) if current else None
+                if require_previous and (not current_item or int(item.registry_version) >= int(current_item.registry_version)):
+                    raise HTTPException(409, "Rollback requires an earlier verified version than the current champion")
+                try:
+                    tracker().verify(ref, root / "models")
+                    remote = tracker().alias_version(name, alias)
+                    if remote != (current_item.registry_version if current_item else None):
+                        raise HTTPException(409, "Registry alias disagrees with application database; reconciliation required")
+                    tracker().client.set_registered_model_alias(name, alias, item.registry_version)
+                    if current:
+                        current.model_id = item.id
+                    else:
+                        session.add(RegistryAlias(registry_name=name, alias=alias, model_id=item.id))
+                except HTTPException:
+                    raise
+                except Exception:
+                    raise HTTPException(503, "Registry alias update failed; verify and reconcile before retrying")
+                return {"registry_name": name, "alias": alias, "model_id": item.id, "version": item.registry_version}
+
+    @app.post("/v1/registry/{name}/candidate")
+    def set_candidate(name: str, body: AliasRequest):
+        return change_alias(name, "candidate", body.model_id)
+
+    @app.post("/v1/registry/{name}/promote")
+    def promote(name: str, body: AliasRequest):
+        return change_alias(name, "champion", body.model_id)
+
+    @app.post("/v1/registry/{name}/rollback")
+    def rollback(name: str, body: AliasRequest):
+        return change_alias(name, "champion", body.model_id, require_previous=True)
+
+    @app.get("/v1/models")
+    def list_models():
+        with sessions() as session:
+            return [{"id": item.id, "experiment_id": item.experiment_id, "created_at": item.created_at} for item in session.scalars(select(ModelArtifact).limit(100))]
+
+    @app.get("/v1/models/{model_id}")
+    def get_model(model_id: str):
+        with sessions() as session:
+            item = session.get(ModelArtifact, model_id)
+            if not item:
+                raise HTTPException(404, "Model not found")
+            return {"id": item.id, "experiment_id": item.experiment_id, "created_at": item.created_at}
+
+    @app.post("/v1/predict")
+    def predict(body: PredictionRequest):
+        with sessions() as session:
+            model_id = body.model_id
+            if body.alias:
+                alias = session.get(RegistryAlias, (body.registry_name, body.alias))
+                if not alias:
+                    raise HTTPException(404, "Registry alias not found")
+                model_id = alias.model_id
+            item = session.get(ModelArtifact, model_id)
+            if item is None:
+                raise HTTPException(404, "Model not found")
+            if item.registry_version:
+                try:
+                    tracker().verify(reference(session, item), root / "models")
+                    if body.alias and tracker().alias_version(body.registry_name, body.alias) != item.registry_version:
+                        raise HTTPException(409, "Registry alias disagrees with application database; reconciliation required")
+                except HTTPException:
+                    raise
+                except Exception:
+                    raise HTTPException(503, "Model registry or artifact verification failed")
+        try:
+            result = predict_batch(load_run_model(root / "models", model_id), body.rows)
+        except (ValidationError, ValueError) as exc:
+            raise HTTPException(422, str(exc))
+        with sessions.begin() as session:
+            session.add(PredictionEvent(id=str(uuid.uuid4()), model_id=model_id, row_count=len(body.rows), duration_ms=result["duration_ms"]))
+        return result
+
+    return app
+
+
+app = create_app()

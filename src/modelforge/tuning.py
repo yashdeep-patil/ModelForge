@@ -7,6 +7,7 @@ import optuna
 from sklearn.metrics import f1_score
 from threadpoolctl import threadpool_limits
 from .models import make_classifier
+from .models import make_regressor
 
 from .preprocess import make_estimator_pipeline
 
@@ -61,3 +62,37 @@ def optimize(features, target, folds, algorithm, *, n_trials=15, timeout=600, cl
     with threadpool_limits(limits=2):
         study.optimize(objective, n_trials=n_trials, timeout=timeout, n_jobs=1, catch=(Exception,))
     return study, clock() - started
+
+
+def optimize_regression(features, target, folds, algorithm, *, n_trials=3, timeout=600):
+    """Minimize mean fold RMSE; timeout is checked between fits."""
+    from sklearn.metrics import root_mean_squared_error
+    started = time.monotonic()
+    study = optuna.create_study(direction="minimize", sampler=optuna.samplers.TPESampler(seed=42))
+    def objective(trial):
+        if algorithm == "ridge":
+            params = {"alpha": trial.suggest_float("alpha", 0.001, 100, log=True)}
+        elif algorithm == "random_forest":
+            params = {"n_estimators": trial.suggest_int("n_estimators", 50, 150), "max_depth": trial.suggest_int("max_depth", 5, 20)}
+        elif algorithm == "xgboost":
+            params = {"n_estimators": trial.suggest_int("n_estimators", 50, 150), "max_depth": trial.suggest_int("max_depth", 3, 7), "learning_rate": trial.suggest_float("learning_rate", .01, .3, log=True)}
+        else:
+            raise ValueError("Unsupported regression tuning algorithm")
+        scores = []
+        fold_results = []
+        for fold in folds:
+            if time.monotonic() - started >= timeout:
+                raise optuna.TrialPruned("Soft deadline reached between fits")
+            train, valid = fold["train_indices"], fold["validation_indices"]
+            pipe = make_estimator_pipeline(features.iloc[train], make_regressor(algorithm, params))
+            fit_started = time.monotonic()
+            pipe.fit(features.iloc[train], target[train])
+            fit_seconds = time.monotonic() - fit_started
+            scores.append(float(root_mean_squared_error(target[valid], pipe.predict(features.iloc[valid]))))
+            trial.set_user_attr("fold_rmse", scores)
+            fold_results.append({"fold": fold["fold"], "rmse": scores[-1], "fit_seconds": fit_seconds})
+            trial.set_user_attr("folds", fold_results)
+        return float(np.mean(scores))
+    with threadpool_limits(limits=2):
+        study.optimize(objective, n_trials=n_trials, timeout=timeout, n_jobs=1, catch=(Exception,))
+    return study, time.monotonic() - started

@@ -51,9 +51,12 @@ def publish_bundle(model_root: Path, model_id: str, checkpoint: Path, report_pat
         raise ValueError("Checkpoint checksum does not match evaluation report")
     # Deserialization is permitted only because both inputs are trusted local files.
     checkpoint_data = joblib.load(io.BytesIO(checkpoint_bytes))
-    if checkpoint_data["frozen_hash"] != report["frozen_hash"] or checkpoint_data["label_mapping"] != report["frozen"]["label_mapping"]:
+    task_type = checkpoint_data.get("task_type", "classification")
+    if checkpoint_data["frozen_hash"] != report["frozen_hash"] or (task_type == "classification" and checkpoint_data["label_mapping"] != report["frozen"]["label_mapping"]):
         raise ValueError("Checkpoint and evaluation report disagree")
-    schema = {"feature_names": list(checkpoint_data["schema"].feature_names), "feature_kinds": list(checkpoint_data["schema"].feature_kinds), "label_mapping": checkpoint_data["label_mapping"], "positive_class": report["frozen"]["positive_class"]}
+    schema = {"feature_names": list(checkpoint_data["schema"].feature_names), "feature_kinds": list(checkpoint_data["schema"].feature_kinds), "task_type": task_type}
+    if task_type == "classification":
+        schema.update(label_mapping=checkpoint_data["label_mapping"], positive_class=report["frozen"]["positive_class"])
     if "original_labels" in checkpoint_data:
         schema["original_labels"] = checkpoint_data["original_labels"]
     destination = root / model_id
@@ -64,7 +67,7 @@ def publish_bundle(model_root: Path, model_id: str, checkpoint: Path, report_pat
         (staging / "pipeline.joblib").write_bytes(checkpoint_bytes)
         (staging / "schema.json").write_text(json.dumps(schema, indent=2, sort_keys=True), encoding="utf-8")
         (staging / "report.json").write_bytes(report_bytes)
-        manifest = {"model_id": model_id, "created_at": datetime.now(timezone.utc).isoformat(), "checksums": {name: _sha((staging / name).read_bytes()) for name in sorted(FILES - {"manifest.json"})}, "dataset_hash": report["frozen"]["dataset_hash"], "split_hash": report["frozen"]["split_hash"], "hyperparameters": report["frozen"]["hyperparameters"], "label_mapping": schema["label_mapping"], **provenance}
+        manifest = {"model_id": model_id, "task_type": task_type, "created_at": datetime.now(timezone.utc).isoformat(), "checksums": {name: _sha((staging / name).read_bytes()) for name in sorted(FILES - {"manifest.json"})}, "dataset_hash": report["frozen"]["dataset_hash"], "split_hash": report["frozen"]["split_hash"], "hyperparameters": report["frozen"]["hyperparameters"], "label_mapping": schema.get("label_mapping"), **provenance}
         (staging / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True, allow_nan=False), encoding="utf-8")
         os.rename(staging, destination)
     except BaseException:
@@ -94,6 +97,6 @@ def load_bundle(model_root: Path, model_id: str) -> dict:
         raise ValueError("Artifact checksum mismatch")
     schema, report = json.loads(content["schema.json"]), json.loads(content["report.json"])
     checkpoint = joblib.load(io.BytesIO(content["pipeline.joblib"]))
-    if checkpoint["frozen_hash"] != report["frozen_hash"] or checkpoint["label_mapping"] != schema["label_mapping"]:
+    if checkpoint["frozen_hash"] != report["frozen_hash"] or (schema.get("task_type", "classification") == "classification" and checkpoint["label_mapping"] != schema["label_mapping"]):
         raise ValueError("Bundle contents disagree")
     return {"pipeline": checkpoint["pipeline"], "schema": schema, "manifest": manifest, "report": report}

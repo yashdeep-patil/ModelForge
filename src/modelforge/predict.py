@@ -36,6 +36,10 @@ def predict_batch(bundle: dict, rows: list[dict]) -> dict:
     schema = FeatureSchema(tuple(schema_data["feature_names"]), tuple(tuple(x) for x in schema_data["feature_kinds"]))
     frame = validate_inference_features(frame, schema)
     pipeline = bundle["pipeline"]
+    if schema_data.get("task_type", "classification") == "regression":
+        started = time.perf_counter()
+        predictions = pipeline.predict(frame)
+        return {"predictions": [float(value) for value in predictions], "duration_ms": (time.perf_counter() - started) * 1000, "task_type": "regression"}
     mapping = schema_data["label_mapping"]
     inverse = {v: k for k, v in mapping.items()}
     positive = mapping[schema_data["positive_class"]]
