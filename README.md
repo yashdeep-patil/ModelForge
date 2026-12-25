@@ -1,145 +1,66 @@
 # ModelForge
 
-An end-to-end Automated Machine Learning (AutoML) application built using Python, Streamlit, and Scikit-Learn. ModelForge automatically preprocesses datasets, detects the machine learning task type, trains multiple models, compares performance metrics, visualizes results, and allows users to export the trained model and evaluation report.
+ModelForge is a local AutoML workspace for binary classification and regression.
+Its Streamlit dashboard talks to a FastAPI service, which validates uploaded
+CSV files, reserves a holdout, compares models on development folds, and
+publishes verified bundles for inference. MLflow records experiments and model
+versions. The dashboard displays recorded results and bounded SHAP explanations.
 
----
+## Run locally
 
-## Repository
+Use Python 3.12 and install the pinned dependencies from `requirements.in`.
+On Windows, using the existing `.venv312` environment:
 
-[https://github.com/yashdeep-patil/ModelForge](https://github.com/yashdeep-patil/ModelForge)
-
----
-
-## Key Features
-
-- **CSV Dataset Upload**: Upload any custom tabular dataset in CSV format.
-- **Automatic Task Detection**: Automatically classifies problem type as Classification or Regression based on target variable characteristics.
-- **Data Preprocessing**: Automated handling of missing values, duplicate removal, constant column filtering, ID column dropping, and train/test splitting.
-- **Multi-Model Training**: Trains multiple Scikit-Learn and XGBoost estimators simultaneously.
-- **Performance Evaluation**: Evaluates models using standard classification metrics (Accuracy, Precision, Recall, F1 Score) or regression metrics ($R^2$ Score, MAE, RMSE).
-- **Interactive Visualizations**: Correlation heatmaps, model performance comparisons, feature importance plots, and confusion matrices.
-- **Artifact Export**: Download the trained model (`.pkl`) and evaluation results (`.csv`).
-
----
-
-## Tech Stack
-
-- **Python**
-- **Streamlit**
-- **Pandas** & **NumPy**
-- **Scikit-Learn**
-- **Matplotlib**
-- **Joblib**
-- **XGBoost**
-
----
-
-## Application Workflow
-
-1. Upload a CSV dataset via the Streamlit interface.
-2. Select the target prediction column (with automated recommendations).
-3. The platform executes the preprocessing and training pipeline:
-   - Cleans dataset and handles missing values
-   - Splits data into training and testing sets
-   - Trains configured machine learning models
-   - Evaluates performance and selects the best model
-4. Review model comparison tables and performance visualizations.
-5. Download the trained model and comparison report.
-
----
-
-## Installation & Setup
-
-1. Clone the repository
-
-```bash
-git clone https://github.com/yashdeep-patil/ModelForge.git
-cd ModelForge
+```powershell
+.venv312\Scripts\python.exe -m pip install -r requirements.in
+.venv312\Scripts\python.exe -m pip install --no-deps -e .
+New-Item -ItemType Directory -Force runtime
+.venv312\Scripts\python.exe -m alembic upgrade head
+.venv312\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-2. Create a virtual environment
+In a second terminal:
 
-```bash
-python -m venv .venv
+```powershell
+.venv312\Scripts\python.exe -m streamlit run app.py
 ```
 
-Activate it:
-- Windows PowerShell:
-  ```powershell
-  .\.venv\Scripts\Activate.ps1
-  ```
-- Linux / macOS:
-  ```bash
-  source .venv/bin/activate
-  ```
+The API defaults to local SQLite. Optional SQL Server configuration, the
+separate MLflow store, the local tracking server, registry recovery, and ODBC
+requirements are documented in [docs/backend.md](docs/backend.md). Set
+`MODELFORGE_API_URL` to a loopback API URL if it is not on port 8000.
 
-3. Install dependencies
+## Workflow
 
-```bash
-python -m pip install -r requirements.txt
-```
+1. Upload a CSV and select its target and any excluded columns.
+2. Validate and profile the development partition after the holdout is reserved.
+3. Configure classification or regression candidates and optional bounded tuning.
+4. Follow the background run, inspect CV results and the frozen holdout evaluation.
+5. Review explanations, register aliases, and predict with a verified model.
 
-4. Launch the application
+Recorded Adult, WDBC and Auto MPG benchmark results are labelled as historical evidence.
+The monitoring page shows available operational statistics; drift detection is
+not implemented. The local API and MLflow server have no authentication and
+must not be exposed to an untrusted network. The background worker is
+single-process and non-durable. Model bundles and MLflow artifacts must be
+access-controlled; checksums do not make untrusted serialized models safe.
 
-```bash
-python -m streamlit run app.py
-```
+## Repository layout
 
----
+- `ui/` — API-backed Streamlit pages and shared presentation components.
+- `api/` — FastAPI endpoints and dashboard views.
+- `src/modelforge/` — validation, training, evaluation, artifacts and inference.
+- `migrations/` — versioned application database migrations.
+- `tests/` — synthetic unit and integration tests.
+- `reports/` — recorded experiment evidence and dashboard screenshots.
 
-## Project Structure
-
-```text
-ModelForge/
-│
-├── app.py
-├── data_loader.py
-├── preprocessing.py
-├── model_trainer.py
-├── evaluator.py
-├── predictor.py
-├── explainability.py
-│
-├── requirements.txt
-├── README.md
-├── .gitignore
-├── LICENSE
-│
-├── sample_dataset/
-│   └── titanic.csv
-│
-└── screenshots/
-    ├── 01_homepage.png
-    ├── 02_dataset_overview.png
-    ├── 03_correlation_heatmap.png
-    ├── 04_model_comparison.png
-    ├── 05_model_performance.png
-    └── 06_confusion_matrix.png
-```
-
----
-
-## Sample Dataset
-
-A sample **Titanic dataset** is included in the `sample_dataset/` directory for immediate testing and evaluation.
-
----
-
-## Future Improvements
-
-- Hyperparameter tuning integration (e.g., GridSearchCV / RandomizedSearchCV)
-- Cross-validation support during evaluation
-- SHAP-based model explainability integration
-- Pipeline serialization for robust unseen-data inference
-
----
+The original legacy modules remain in the repository for attribution and
+historical context; the dashboard does not call their training workflow.
 
 ## Acknowledgements
 
-ModelForge is a derivative work based on [AutoML-Platform](https://github.com/ashikaas/AutoML-Platform) by Ashika Srivastava. We acknowledge and thank the original author for providing the foundational structure for this automated machine learning application.
-
----
+ModelForge is a derivative work based on [AutoML-Platform](https://github.com/ashikaas/AutoML-Platform) by Ashika Srivastava. We acknowledge the original author for the foundational structure of this application.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License; see [LICENSE](LICENSE).

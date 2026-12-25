@@ -3,6 +3,9 @@ __pycache__/
 best_model.pkl
 .ipynb_checkpoints/
 .streamlit/
+!.streamlit/
+.streamlit/*
+!.streamlit/config.toml
 .venv/
 .venv312/
 .env

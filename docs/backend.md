@@ -67,6 +67,16 @@ model checksums; out-of-band changes fail verification. MLflow itself permits
 administrators to mutate artifacts and tags, so filesystem access controls are
 required; checksum enforcement detects changes but does not make pickle safe.
 
+The Streamlit dashboard uses `GET /v1/overview`, `GET /v1/services`, `GET /v1/datasets`, dataset
+`/structure` and `/profile` views, `GET /v1/models/{id}/schema`,
+`GET /v1/registry/aliases`, and `POST /v1/models/{id}/explain`. Profiling and
+explanation reconstruct the deterministic split and use development rows only;
+explanation checks the saved dataset and split hashes before loading samples.
+`GET /v1/benchmarks` exposes recorded MF-09 and MF-12 summaries without rerunning
+holdouts, and the residual-plot endpoint serves a recorded regression plot.
+The overview counts all models known to the application database. The service
+health check reports MLflow availability separately from API/database status.
+
 MLflow and the application database cannot share a transaction. The application
 records the MLflow run ID early and only marks an experiment complete after
 registration and application-database persistence succeed. A crash or database

@@ -400,6 +400,8 @@ def create_app(database_url: str | None = None, runtime_root: Path | None = None
             session.add(PredictionEvent(id=str(uuid.uuid4()), model_id=model_id, row_count=len(body.rows), duration_ms=result["duration_ms"]))
         return result
 
+    from api.dashboard import install_dashboard_routes
+    install_dashboard_routes(app, sessions, root, tracker)
     return app
 
 

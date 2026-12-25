@@ -1,0 +1,17 @@
+{
+  "dataset": "Auto MPG",
+  "source": "Recorded MF-12 holdout evaluation",
+  "run_id": "run-dffc983abda244749fb0da609b84d712",
+  "dataset_hash": "8b37e7f59ab236c953dbd750ad6d0e24ef6e67ba4938bb8274824cc1caf0927d",
+  "split_hash": "c77019d4985a043fbb528c05ad0e09d5cb7166c271eb1f3b2f91c1123034f0bb",
+  "holdout_rows": 80,
+  "algorithm": "random_forest",
+  "task_type": "regression",
+  "winner": {
+    "rmse": 2.146723238550385,
+    "mae": 1.5766690476190472,
+    "r2": 0.9142881629969761,
+    "residual_mean": 0.011880654761903874,
+    "residual_std": 2.146690362622118
+  }
+}

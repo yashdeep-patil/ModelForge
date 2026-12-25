@@ -8,8 +8,8 @@ from .data import ValidationError
 from .preprocess import FeatureSchema, validate_inference_features
 
 
-def predict_batch(bundle: dict, rows: list[dict]) -> dict:
-    """Predict up to 100 raw rows without persisting input data."""
+def prepare_inference_frame(bundle: dict, rows: list[dict]) -> pd.DataFrame:
+    """Validate and normalize raw input identically for inference and explanation."""
     if not isinstance(rows, list) or not 1 <= len(rows) <= 100 or not all(isinstance(row, dict) for row in rows):
         raise ValidationError("Request must contain between 1 and 100 row objects")
     schema_data = bundle["schema"]
@@ -34,7 +34,13 @@ def predict_batch(bundle: dict, rows: list[dict]) -> dict:
         elif kind == "numeric":
             frame[name] = pd.to_numeric(frame[name]).astype(float)
     schema = FeatureSchema(tuple(schema_data["feature_names"]), tuple(tuple(x) for x in schema_data["feature_kinds"]))
-    frame = validate_inference_features(frame, schema)
+    return validate_inference_features(frame, schema)
+
+
+def predict_batch(bundle: dict, rows: list[dict]) -> dict:
+    """Predict up to 100 raw rows without persisting input data."""
+    frame = prepare_inference_frame(bundle, rows)
+    schema_data = bundle["schema"]
     pipeline = bundle["pipeline"]
     if schema_data.get("task_type", "classification") == "regression":
         started = time.perf_counter()

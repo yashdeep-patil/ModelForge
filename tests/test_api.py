@@ -39,6 +39,10 @@ def test_complete_workflow(setup, task, algorithm):
     assert uploaded.status_code == 201
     dataset = uploaded.json()["id"]
     assert client.get(f"/v1/datasets/{dataset}").status_code == 200
+    structure = client.get(f"/v1/datasets/{dataset}/structure").json()
+    assert structure["rows"] == 60 and structure["columns"] == ["x", "kind", "target"]
+    profile = client.post(f"/v1/datasets/{dataset}/profile", json={"target_column": "target", "task_type": task}).json()
+    assert profile["scope"] == "development" and profile["development_rows"] == 48
     body = {"dataset_id": dataset, "target_column": "target", "task_type": task, "candidates": [algorithm], "budget_seconds": 120}
     if task == "classification":
         body["positive_class"] = "yes"
@@ -47,10 +51,23 @@ def test_complete_workflow(setup, task, algorithm):
     experiment = client.get(f"/v1/experiments/{response.json()['id']}").json()
     assert experiment["status"] == "completed", experiment
     model_id = experiment["result"]["model_id"]
+    assert profile["split_hash"] == experiment["result"]["split_hash"]
+    assert client.get(f"/v1/models/{model_id}/schema").json()["feature_names"] == ["x", "kind"]
     prediction = client.post("/v1/predict", json={"model_id": model_id, "rows": [{"x": 13, "kind": "a"}]})
     assert prediction.status_code == 200, prediction.text
     assert len(prediction.json()["predictions"]) == 1
     assert client.get(f"/v1/models/{model_id}").status_code == 200
+    explanation = client.post(f"/v1/models/{model_id}/explain", json={"rows": [{"x": 13, "kind": "a"}]})
+    assert explanation.status_code == 200, explanation.text
+    assert explanation.json()["scope"] == "individual input" and explanation.json()["max_additivity_error"] < 1e-4
+    assert explanation.json()["model_output"] == pytest.approx(explanation.json()["base_value"] + sum(feature["value"] for feature in explanation.json()["features"]))
+    global_explanation = client.post(f"/v1/models/{model_id}/explain", json={})
+    assert global_explanation.status_code == 200 and global_explanation.json()["scope"] == "development sample"
+    if task == "regression":
+        assert client.get(f"/v1/experiments/{response.json()['id']}/residual-plot").status_code == 200
+    assert client.get("/v1/overview").json()["prediction_events"] == 1
+    assert client.get("/v1/services").json() == {"api": "ready", "database": "ready", "mlflow": "ready"}
+    assert {item["dataset"] for item in client.get("/v1/benchmarks").json()} == {"Adult", "WDBC", "Auto MPG"}
     assert len(client.get("/v1/models").json()) == 1
     with app.state.sessions() as session:
         event = session.scalar(select(PredictionEvent))
