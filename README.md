@@ -15,6 +15,7 @@ On Windows, using the existing `.venv312` environment:
 .venv312\Scripts\python.exe -m pip install -r requirements.in
 .venv312\Scripts\python.exe -m pip install --no-deps -e .
 New-Item -ItemType Directory -Force runtime
+.venv312\Scripts\python.exe -m alembic current
 .venv312\Scripts\python.exe -m alembic upgrade head
 .venv312\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
@@ -25,10 +26,17 @@ In a second terminal:
 .venv312\Scripts\python.exe -m streamlit run app.py
 ```
 
-The API defaults to local SQLite. Optional SQL Server configuration, the
+The API and Alembic default to `runtime/modelforge.db` when
+`MODELFORGE_DATABASE_URL` is unset. Run Alembic in the same terminal and with
+the same database URL as the API; back up existing databases before upgrading.
+An online SQL Server instance is not selected automatically. Optional SQL Server configuration, the
 separate MLflow store, the local tracking server, registry recovery, and ODBC
 requirements are documented in [docs/backend.md](docs/backend.md). Set
 `MODELFORGE_API_URL` to a loopback API URL if it is not on port 8000.
+Uploaded filenames and optional display names are kept only for the current
+dashboard session; existing datasets use generic date-based labels because the
+API does not retain filenames. For a workspace containing synthetic examples,
+set `MODELFORGE_DEMO_MODE=synthetic` to show an illustrative-data banner.
 
 ## Workflow
 

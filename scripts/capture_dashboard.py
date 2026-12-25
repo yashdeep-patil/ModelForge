@@ -13,10 +13,17 @@ def main():
     root = Path(sys.argv[1]).resolve()
     if not root.is_dir() or root.parent != (repo / "runtime").resolve() or not root.name.startswith("mf15-smoke-"):
         raise ValueError("Expected an existing MF-15 synthetic smoke workspace")
-    screenshots = repo / "reports" / "screenshots" / root.name
+    screenshot_name = os.environ.get("MODELFORGE_SCREENSHOT_SET", root.name)
+    if not screenshot_name.replace("-", "").replace("_", "").isalnum():
+        raise ValueError("Invalid screenshot set name")
+    screenshots = repo / "reports" / "screenshots" / screenshot_name
+    screenshots.mkdir(parents=True, exist_ok=True)
+    size = os.environ.get("MODELFORGE_SCREENSHOT_SIZE", "1440,1000")
+    if not __import__("re").fullmatch(r"\d{3,4},\d{3,4}", size):
+        raise ValueError("Invalid screenshot size")
     mlflow_port, api_port, ui_port = free_port(), free_port(), free_port()
     env = os.environ.copy()
-    env.update(MODELFORGE_RUNTIME_ROOT=str(root), MODELFORGE_DATABASE_URL=f"sqlite:///{(root / 'app.db').as_posix()}", MODELFORGE_MLFLOW_TRACKING_URI=f"http://127.0.0.1:{mlflow_port}", MODELFORGE_API_URL=f"http://127.0.0.1:{api_port}")
+    env.update(MODELFORGE_RUNTIME_ROOT=str(root), MODELFORGE_DATABASE_URL=f"sqlite:///{(root / 'app.db').as_posix()}", MODELFORGE_MLFLOW_TRACKING_URI=f"http://127.0.0.1:{mlflow_port}", MODELFORGE_API_URL=f"http://127.0.0.1:{api_port}", MODELFORGE_DEMO_MODE="synthetic")
     artifacts = root / "mlflow-artifacts"
     store = f"sqlite:///{(root / 'mlflow.db').as_posix()}"
     processes, logs = [], []
@@ -41,8 +48,7 @@ def main():
             screenshot = screenshots / (page.lower().replace(" ", "-") + ".png")
             profile = root / ("capture-edge-" + page.replace(" ", "-"))
             command = ["node", str(repo / "scripts" / "capture_dashboard.cjs"), f"http://127.0.0.1:{ui_port}/?page={quote(page)}", str(screenshot), expected, str(profile), str(free_port())]
-            if page == "Explainability":
-                command.append("explain")
+            command.extend(["explain" if page == "Explainability" else "predict" if page == "Predictions" else "", size])
             subprocess.run(command, cwd=repo, env=env, check=True, timeout=180, creationflags=flags)
             print(screenshot, flush=True)
     finally:

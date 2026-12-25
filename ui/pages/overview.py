@@ -1,6 +1,6 @@
 import pandas as pd
 import streamlit as st
-from ui.shared import call, heading
+from ui.shared import call, experiment_title, heading, short_date
 
 def render(client):
     heading("Workspace / overview", "A clearer view of your ML work", "From a dataset to a verified model, all in one local workspace.")
@@ -16,7 +16,12 @@ def render(client):
     with left:
         st.subheader("Recent activity")
         if data["recent"]:
-            st.dataframe(pd.DataFrame(data["recent"]), hide_index=True, use_container_width=True)
+            experiments = call(lambda: client.get("/v1/experiments"), [])
+            by_id = {item["id"]: item for item in experiments}
+            activity = [{"Experiment": f"{experiment_title(by_id[item['id']])} · #{len(data['recent']) - index}" if item["id"] in by_id else f"Experiment {len(data['recent']) - index}", "Status": item["status"].title(), "Created": short_date(item.get("created_at"))} for index, item in enumerate(data["recent"])]
+            st.dataframe(pd.DataFrame(activity), hide_index=True, use_container_width=True)
+            with st.expander("Activity identifiers"):
+                st.dataframe(pd.DataFrame(data["recent"]), hide_index=True, use_container_width=True)
         else:
             st.info("No experiments yet. Upload a dataset to begin.")
     with right:

@@ -1,5 +1,6 @@
 """Network-free checks of the API client and dashboard overview."""
 import httpx
+import json
 import pytest
 from streamlit.testing.v1 import AppTest
 from ui.client import APIError, Client
@@ -27,6 +28,16 @@ def test_dashboard_overview_uses_api_values(monkeypatch):
     assert "A clearer view" in app.title[0].value
 
 
+def test_synthetic_demo_is_explicitly_labelled(monkeypatch):
+    monkeypatch.setenv("MODELFORGE_DEMO_MODE", "synthetic")
+    def fake_get(self, path):
+        return {"/ready": {"status": "ready"}, "/v1/services": {"api": "ready", "database": "ready", "mlflow": "ready"}, "/v1/overview": {"datasets": 0, "experiments": 0, "models": 0, "prediction_events": 0, "average_prediction_ms": None, "recent": []}, "/v1/benchmarks": []}[path]
+    monkeypatch.setattr(Client, "get", fake_get)
+    app = AppTest.from_file("app.py", default_timeout=30).run()
+    assert not app.exception
+    assert any("Synthetic demo workspace" in item.value for item in app.info)
+
+
 @pytest.mark.parametrize("page", ["Overview", "Dataset Intelligence", "Experiment Studio", "Evaluation", "Explainability", "Model Registry", "Predictions", "Monitoring"])
 def test_dashboard_empty_pages_render(monkeypatch, page):
     def fake_get(self, path):
@@ -50,6 +61,8 @@ def test_explanation_page_renders_api_result(monkeypatch):
             return {"status": "ready"}
         if path == "/v1/models":
             return [{"id": "run-synthetic"}]
+        if path == "/v1/experiments":
+            return []
         if path.endswith("/schema"):
             return {"feature_names": ["x"], "feature_kinds": [["x", "numeric"]], "task_type": "regression"}
         raise AssertionError(path)
@@ -64,6 +77,7 @@ def test_explanation_page_renders_api_result(monkeypatch):
     app.button[0].click().run()
     assert not app.exception
     assert any("Output space: prediction" in item.value for item in app.caption)
+    assert "cornerRadiusEnd" not in app.get("arrow_vega_lite_chart")[0].proto.spec
 
 
 def test_new_experiment_becomes_selected(monkeypatch):
@@ -72,6 +86,8 @@ def test_new_experiment_becomes_selected(monkeypatch):
             return {"status": "ready"}
         if path == "/v1/experiments":
             return [{"id": "old"}, {"id": "new"}]
+        if path == "/v1/datasets":
+            return [{"id": "dataset", "created_at": "2026-01-01T00:00:00"}]
         if path.startswith("/v1/experiments/"):
             return {"id": path.rsplit("/", 1)[-1], "status": "running", "config": {"task_type": "classification"}, "result": None}
         raise AssertionError(path)
@@ -86,3 +102,105 @@ def test_new_experiment_becomes_selected(monkeypatch):
     app.button[0].click().run()
     assert not app.exception
     assert app.session_state["selected_experiment"] == "new"
+
+
+def test_target_requires_explicit_selection(monkeypatch):
+    def fake_get(self, path):
+        if path == "/ready":
+            return {"status": "ready"}
+        if path == "/v1/datasets":
+            return [{"id": "data-1", "created_at": "2026-01-01T00:00:00"}]
+        if path.endswith("/structure"):
+            return {"rows": 40, "column_count": 3, "columns": ["id", "feature", "target"]}
+        raise AssertionError(path)
+    monkeypatch.setattr(Client, "get", fake_get)
+    app = AppTest.from_file("app.py", default_timeout=30)
+    app.query_params["page"] = "Dataset Intelligence"
+    app.run()
+    assert not app.exception
+    target = next(widget for widget in app.selectbox if widget.label == "Target column")
+    assert target.value is None
+    assert next(button for button in app.button if button.label == "Validate and profile development data").disabled
+    target.select("target").run()
+    assert not next(button for button in app.button if button.label == "Validate and profile development data").disabled
+
+
+def test_target_is_cleared_when_switching_datasets(monkeypatch):
+    def fake_get(self, path):
+        if path == "/ready":
+            return {"status": "ready"}
+        if path == "/v1/datasets":
+            return [{"id": "data-1", "created_at": "2026-01-02"}, {"id": "data-2", "created_at": "2026-01-01"}]
+        if path.endswith("/structure"):
+            return {"rows": 40, "column_count": 2, "columns": ["id", "target"]}
+        raise AssertionError(path)
+    monkeypatch.setattr(Client, "get", fake_get)
+    app = AppTest.from_file("app.py", default_timeout=30)
+    app.query_params["page"] = "Dataset Intelligence"
+    app.run()
+    next(widget for widget in app.selectbox if widget.label == "Target column").select("target").run()
+    next(widget for widget in app.selectbox if widget.label == "Dataset").select("data-2").run()
+    assert not app.exception
+    assert next(widget for widget in app.selectbox if widget.label == "Target column").value is None
+
+
+def test_prediction_displays_probability_for_predicted_class(monkeypatch):
+    def fake_get(self, path):
+        if path == "/ready":
+            return {"status": "ready"}
+        if path == "/v1/models":
+            return [{"id": "model-1"}]
+        if path == "/v1/experiments":
+            return []
+        if path.endswith("/schema"):
+            return {"feature_names": ["x"], "feature_kinds": [["x", "numeric"]], "task_type": "classification"}
+        raise AssertionError(path)
+    monkeypatch.setattr(Client, "get", fake_get)
+    monkeypatch.setattr(Client, "post", lambda self, path, payload=None, **kwargs: {"predictions": [{"label": "no", "positive_probability": 0.2}], "positive_class": "yes", "duration_ms": 3.0})
+    app = AppTest.from_file("app.py", default_timeout=30)
+    app.query_params["page"] = "Predictions"
+    app.run()
+    next(button for button in app.button if button.label == "Predict").click().run()
+    assert not app.exception
+    assert {metric.label: metric.value for metric in app.metric}["Predicted class probability"] == "80.0%"
+
+
+def test_registry_unavailable_does_not_show_alias_actions(monkeypatch):
+    def fake_get(self, path):
+        if path == "/ready":
+            return {"status": "ready"}
+        if path == "/v1/registry/versions":
+            return [{"model_id": "m1", "registry_name": "modelforge-regression", "registry_version": "1"}]
+        if path == "/v1/registry/aliases":
+            raise APIError("Registry aliases require reconciliation")
+        raise AssertionError(path)
+    monkeypatch.setattr(Client, "get", fake_get)
+    app = AppTest.from_file("app.py", default_timeout=30)
+    app.query_params["page"] = "Model Registry"
+    app.run()
+    assert not app.exception
+    assert any("could not be verified" in item.value for item in app.warning)
+    assert not app.button
+
+
+@pytest.mark.parametrize("page", ["Experiment Studio", "Evaluation"])
+def test_comparison_and_evaluation_charts_render(monkeypatch, page):
+    result = {"selected": "logistic_regression", "model_id": "m1", "frozen": {"label_mapping": {"no": 0, "yes": 1}}, "candidates": {"logistic_regression": {"status": "completed", "metrics": {"macro_f1": {"mean": 0.8, "std": 0.05}}, "fit_seconds": [0.2]}}, "baseline": {"metrics": {"macro_f1": {"mean": 0.4, "std": 0.02}}}, "evaluation": {"accuracy": 0.8, "macro_f1": 0.78, "balanced_accuracy": 0.8, "roc_auc": 0.85, "confusion_matrix": [[4, 1], [1, 4]], "calibration_curve": {"mean_predicted_probability": [0.2, 0.8], "fraction_positive": [0.1, 0.9]}}}
+    experiment = {"id": "e1", "dataset_id": "d1", "created_at": "2026-01-01T12:00:00", "status": "completed", "config": {"task_type": "classification"}, "result": result}
+    def fake_get(self, path):
+        if path == "/ready":
+            return {"status": "ready"}
+        if path == "/v1/experiments":
+            return [experiment]
+        if path == "/v1/experiments/e1":
+            return experiment
+        raise AssertionError(path)
+    monkeypatch.setattr(Client, "get", fake_get)
+    app = AppTest.from_file("app.py", default_timeout=30)
+    app.query_params["page"] = page
+    app.run()
+    assert not app.exception
+    assert app.get("arrow_vega_lite_chart")
+    if page == "Experiment Studio":
+        assert "cornerRadiusEnd" not in app.get("arrow_vega_lite_chart")[0].proto.spec
+        assert json.loads(app.get("arrow_vega_lite_chart")[0].proto.spec)["height"] >= 180

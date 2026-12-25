@@ -16,6 +16,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
 
+from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -160,9 +162,12 @@ def create_app(database_url: str | None = None, runtime_root: Path | None = None
         try:
             with engine.connect() as connection:
                 connection.execute(text("SELECT 1"))
-                connection.execute(select(Dataset.id).limit(1))
+                current = set(MigrationContext.configure(connection).get_current_heads())
         except Exception:
-            raise HTTPException(503, "Database unavailable or migrations missing")
+            raise HTTPException(503, "Database unavailable")
+        expected = set(ScriptDirectory(str(Path(__file__).resolve().parents[1] / "migrations")).get_heads())
+        if current != expected:
+            raise HTTPException(503, "Database migration required: run alembic upgrade head using the API database configuration")
         return {"status": "ready"}
 
     @app.post("/v1/datasets", status_code=201)

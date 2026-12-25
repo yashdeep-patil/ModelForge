@@ -1,6 +1,6 @@
 import pandas as pd
 import streamlit as st
-from ui.shared import call, heading
+from ui.shared import call, dataset_labels, heading
 
 def render(client):
     heading("Data / intelligence", "Understand your dataset", "Upload a CSV, define the target, then profile only the development partition.")
@@ -14,15 +14,31 @@ def render(client):
                 result = call(lambda: client.post("/v1/datasets", files={"file": (uploaded.name, uploaded.getvalue(), "text/csv")}))
         if result:
             st.session_state["dataset_id"] = result["id"]
+            st.session_state.pop("dataset_picker", None)
+            st.session_state.setdefault("dataset_names", {})[result["id"]] = uploaded.name
+            st.session_state.pop("target_column", None)
+            st.session_state.pop("excluded_columns", None)
             st.success("Dataset uploaded. Choose a target to reserve the holdout.")
     datasets = call(lambda: client.get("/v1/datasets"), [])
     if not datasets:
         st.info("Upload a dataset to configure its target and inspect development data.")
         return
     ids = [item["id"] for item in datasets]
+    labels = dataset_labels(datasets)
     current = st.session_state.get("dataset_id")
-    selected = st.selectbox("Dataset", ids, index=ids.index(current) if current in ids else 0, format_func=lambda x: x[:18])
+    selected = st.selectbox("Dataset", ids, index=ids.index(current) if current in ids else 0, format_func=lambda x: labels[x], key="dataset_picker")
+    if current and selected != current:
+        st.session_state.pop("target_column", None)
+        st.session_state.pop("excluded_columns", None)
     st.session_state["dataset_id"] = selected
+    names = st.session_state.setdefault("dataset_names", {})
+    with st.expander("Dataset details and display name"):
+        display_name = st.text_input("Display name (this session)", value=names.get(selected, ""), placeholder=labels[selected], key=f"dataset-name-{selected}", help="Existing uploads do not retain filenames in the API. This optional label stays in the current dashboard session.")
+        if display_name.strip():
+            names[selected] = display_name.strip()
+        else:
+            names.pop(selected, None)
+        st.code(selected)
     structure = call(lambda: client.get(f"/v1/datasets/{selected}/structure"))
     if not structure:
         return
@@ -31,9 +47,11 @@ def render(client):
     b.metric("Columns", structure["column_count"])
     st.caption("Only structural metadata is shown before the split. Feature statistics below are development-only.")
     task = st.selectbox("Task type", ["classification", "regression"], key="task_type")
-    target = st.selectbox("Target column", structure["columns"], key="target_column")
+    target = st.selectbox("Target column", structure["columns"], index=None, placeholder="Select the column to predict", key="target_column")
     excluded = st.multiselect("Exclude columns", [c for c in structure["columns"] if c != target], key="excluded_columns")
-    if st.button("Validate and profile development data"):
+    if not target:
+        st.caption("Choose a target column to enable validation.")
+    if st.button("Validate and profile development data", disabled=not target, type="primary"):
         with st.spinner("Reserving holdout and profiling development rows…"):
             profile = call(lambda: client.post(f"/v1/datasets/{selected}/profile", {"target_column": target, "excluded_columns": excluded, "task_type": task}))
         if profile:

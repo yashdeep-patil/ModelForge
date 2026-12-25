@@ -47,6 +47,7 @@ def main():
     env["MODELFORGE_DATABASE_URL"] = f"sqlite:///{(root / 'app.db').as_posix()}"
     env["MODELFORGE_MLFLOW_TRACKING_URI"] = f"http://127.0.0.1:{mlflow_port}"
     env["MODELFORGE_API_URL"] = api_url
+    env["MODELFORGE_DEMO_MODE"] = "synthetic"
     env["MLFLOW_SUPPRESS_PRINTING_URL_TO_STDOUT"] = "true"
     artifacts = root / "mlflow-artifacts"
     artifacts.mkdir()

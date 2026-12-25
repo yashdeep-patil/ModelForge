@@ -6,6 +6,14 @@ then run `.venv312\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 -
 SQLite (`sqlite:///runtime/modelforge.db`) is the default. Create the runtime
 directory before running migrations. Interactive endpoint documentation is at `/docs`.
 
+When `MODELFORGE_DATABASE_URL` is unset, both the API and Alembic use the
+default SQLite file; a running SQL Server is not selected automatically.
+Back up an existing database, then run `python -m alembic current` and
+`python -m alembic upgrade head` in the same environment and working directory
+used to start Uvicorn. `/ready` compares the recorded Alembic revision with
+the migration heads and returns HTTP 503 when a migration is required. This
+revision check cannot detect manual schema changes made outside Alembic.
+
 For Microsoft SQL Server, install Microsoft ODBC Driver 18 (matching Python's
 architecture) and configure a `mssql+pyodbc` SQLAlchemy URL via the environment.
 Windows integrated authentication uses `Trusted_Connection=yes`; require
@@ -16,6 +24,20 @@ connection strings, for example using `urllib.parse.quote_plus`. Never commit
 database URLs containing credentials or machine-specific settings.
 Linux also needs the Microsoft ODBC Driver 18 package and unixODBC installed at
 the operating-system level; installing pyodbc alone does not install the driver.
+
+For example, in the backend PowerShell terminal, replace the placeholders and
+set the URL before running Alembic and Uvicorn:
+
+```powershell
+$odbc = 'DRIVER={ODBC Driver 18 for SQL Server};SERVER=<SERVER>\<INSTANCE>;DATABASE=<DATABASE>;Trusted_Connection=yes;Encrypt=yes'
+$env:MODELFORGE_DATABASE_URL = 'mssql+pyodbc:///?odbc_connect=' + [uri]::EscapeDataString($odbc)
+.venv312\Scripts\python.exe -m alembic current
+.venv312\Scripts\python.exe -m alembic upgrade head
+.venv312\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+For a local self-signed server only, append `;TrustServerCertificate=yes` to the
+ODBC string. The Streamlit terminal does not need database credentials.
 
 Upload CSV with multipart form field `file`, then submit its dataset ID, target,
 task type and run configuration to `/v1/experiments`. Poll the experiment until

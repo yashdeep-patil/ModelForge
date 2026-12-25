@@ -18,8 +18,20 @@ def render(client):
         if submitted:
             result = call(lambda: client.post("/v1/predict", {"model_id": model, "rows": [row]}))
             if result:
-                st.success("Prediction complete")
-                st.json(result)
+                prediction = result["predictions"][0]
+                if isinstance(prediction, dict):
+                    probability = prediction["positive_probability"]
+                    predicted_probability = probability if prediction["label"] == result["positive_class"] else 1 - probability
+                    a, b, c = st.columns(3)
+                    a.metric("Predicted class", str(prediction["label"]))
+                    b.metric("Predicted class probability", f"{predicted_probability:.1%}")
+                    c.metric(f"P({result['positive_class']})", f"{probability:.1%}")
+                    st.caption("Model probabilities may not be calibrated; they are not guarantees.")
+                else:
+                    st.metric("Predicted value", f"{prediction:,.4f}")
+                st.caption(f"Inference duration: {result['duration_ms']:.2f} ms")
+                with st.expander("Prediction response details"):
+                    st.json(result)
     with batch:
         st.caption("Upload up to 100 rows with exactly the raw feature columns in the model schema.")
         file = st.file_uploader("Batch CSV", type=["csv"], key="batch-upload")
