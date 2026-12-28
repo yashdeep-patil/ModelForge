@@ -1,0 +1,62 @@
+services:
+  api:
+    build:
+      context: .
+      platforms: [linux/amd64]
+    image: modelforge:local
+    environment:
+      MODELFORGE_RUNTIME_ROOT: /app/runtime
+    volumes:
+      - modelforge-runtime:/app/runtime
+    ports:
+      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8501:8501"
+      - "127.0.0.1:5000:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+    restart: unless-stopped
+  mlflow:
+    image: modelforge:local
+    network_mode: service:api
+    depends_on:
+      api:
+        condition: service_started
+    environment:
+      MODELFORGE_RUNTIME_ROOT: /app/runtime
+      MODELFORGE_MLFLOW_BIND: 0.0.0.0
+      MLFLOW_SUPPRESS_PRINTING_URL_TO_STDOUT: "true"
+    volumes:
+      - modelforge-runtime:/app/runtime
+    command: ["python", "-m", "modelforge.mlflow_server"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+    restart: unless-stopped
+  dashboard:
+    image: modelforge:local
+    network_mode: service:api
+    depends_on:
+      api:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+    environment:
+      MODELFORGE_API_URL: http://127.0.0.1:8000
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+    command: ["python", "-m", "streamlit", "run", "app.py", "--server.address", "0.0.0.0", "--server.port", "8501", "--server.headless", "true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+volumes:
+  modelforge-runtime:

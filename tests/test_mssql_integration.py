@@ -10,7 +10,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
 from api.main import create_app
-from modelforge.database import ActiveExperiment, Dataset, Experiment, ModelArtifact, PredictionEvent
+from modelforge.database import ActiveExperiment, Dataset, Experiment, ModelArtifact, MonitoringObservation, MonitoringReference, PredictionEvent
 from modelforge.database import make_engine, make_sessions
 
 
@@ -19,7 +19,7 @@ def test_mssql_workflow(tmp_path, task, algorithm):
     url = os.environ.get("MODELFORGE_TEST_MSSQL_URL")
     if not url:
         pytest.skip("Set MODELFORGE_TEST_MSSQL_URL to run the actual MSSQL integration")
-    app = create_app(url, tmp_path / "runtime")
+    app = create_app(url, tmp_path / "runtime", isolated_test=True)
     with app.state.sessions() as session:
         assert session.scalar(select(func.count()).select_from(ActiveExperiment)) == 0, "Refusing to disturb an active experiment"
     dataset_id = experiment_id = model_id = None
@@ -51,6 +51,8 @@ def test_mssql_workflow(tmp_path, task, algorithm):
             if experiment_id:
                 session.execute(delete(ActiveExperiment).where(ActiveExperiment.experiment_id == experiment_id))
             if model_id:
+                session.execute(delete(MonitoringObservation).where(MonitoringObservation.model_id == model_id))
+                session.execute(delete(MonitoringReference).where(MonitoringReference.model_id == model_id))
                 session.execute(delete(PredictionEvent).where(PredictionEvent.model_id == model_id))
                 session.execute(delete(ModelArtifact).where(ModelArtifact.id == model_id))
             if experiment_id:

@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from api.main import create_app
-from modelforge.database import ActiveExperiment, Dataset, Experiment, ModelArtifact, PredictionEvent, make_engine
+from modelforge.database import ActiveExperiment, Dataset, Experiment, ModelArtifact, MonitoringObservation, MonitoringReference, PredictionEvent, make_engine
 
 
 @pytest.fixture
@@ -20,7 +20,7 @@ def setup(tmp_path, monkeypatch):
     url = f"sqlite:///{(tmp_path / 'api.db').as_posix()}"
     monkeypatch.setenv("MODELFORGE_DATABASE_URL", url)
     command.upgrade(Config("alembic.ini"), "head")
-    app = create_app(url, tmp_path / "runtime")
+    app = create_app(url, tmp_path / "runtime", isolated_test=True)
     with TestClient(app) as client:
         yield client, app
 
@@ -72,6 +72,27 @@ def test_complete_workflow(setup, task, algorithm):
     with app.state.sessions() as session:
         event = session.scalar(select(PredictionEvent))
         assert event.row_count == 1 and not hasattr(event, "rows")
+    batch = client.post("/v1/predict", json={"model_id": model_id, "rows": [{"x": 1000 + i, "kind": "unseen"} for i in range(30)]})
+    assert batch.status_code == 200
+    invalid = client.post("/v1/predict", json={"model_id": model_id, "rows": [{"x": "invalid", "kind": "a"}]})
+    assert invalid.status_code == 422
+    monitoring = client.get(f"/v1/monitoring/{model_id}")
+    assert monitoring.status_code == 200, monitoring.text
+    report = monitoring.json()
+    assert report["reference"]["rows"] == 48
+    assert report["operational"]["requests"] == 3 and report["operational"]["rows"] == 31
+    assert report["operational"]["errors"] == 1 and report["operational"]["p95_ms"] is not None
+    assert report["history"] and any(item["status"] == "critical" for item in report["drift"]["features"])
+    with app.state.sessions() as session:
+        assert session.get(MonitoringReference, model_id).split_hash == profile["split_hash"]
+        observation = session.scalar(select(MonitoringObservation).where(MonitoringObservation.model_id == model_id))
+        assert observation.row_count == 31 and "unseen" not in observation.counts_json and "1000" not in observation.counts_json
+    fresh_engine = make_engine(str(app.state.engine.url))
+    try:
+        with fresh_engine.connect() as connection:
+            assert connection.execute(select(MonitoringObservation.row_count).where(MonitoringObservation.model_id == model_id)).scalar_one() == 31
+    finally:
+        fresh_engine.dispose()
 
 
 def test_validation_lock_and_foreign_keys(setup):
@@ -97,7 +118,7 @@ def test_startup_recovery(tmp_path, monkeypatch):
     url = f"sqlite:///{(tmp_path / 'recovery.db').as_posix()}"
     monkeypatch.setenv("MODELFORGE_DATABASE_URL", url)
     command.upgrade(Config("alembic.ini"), "head")
-    app = create_app(url, tmp_path / "runtime")
+    app = create_app(url, tmp_path / "runtime", isolated_test=True)
     with app.state.sessions.begin() as session:
         session.add(Dataset(id="dataset", path="dataset.csv", sha256="a" * 64, size_bytes=1))
         session.flush()
@@ -119,10 +140,10 @@ def test_upload_and_transport_limits(setup):
     assert response.status_code == 413
 
 
-def test_mssql_encryption_policy():
-    with pytest.raises(ValueError, match="require Encrypt"):
+def test_non_sqlite_runtime_rejected():
+    with pytest.raises(ValueError, match="SQLite"):
         make_engine("mssql+pyodbc://server/db?driver=ODBC+Driver+18+for+SQL+Server")
-    with pytest.raises(ValueError, match="local machine"):
+    with pytest.raises(ValueError, match="SQLite"):
         make_engine("mssql+pyodbc://remote.example/db?Encrypt=yes&TrustServerCertificate=yes")
 
 
@@ -148,6 +169,7 @@ def test_concurrent_admission_and_failure_releases_slot(setup, monkeypatch):
             release.set()
         response = first.result(timeout=30)
     experiment = client.get(f"/v1/experiments/{response.json()['id']}").json()
-    assert experiment["status"] == "failed" and "synthetic training failure" in experiment["error"]
+    assert experiment["status"] == "failed" and "Experiment failed" in experiment["error"]
+    assert "synthetic training failure" not in experiment["error"]
     with app.state.sessions() as session:
         assert session.get(ActiveExperiment, 1) is None

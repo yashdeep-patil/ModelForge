@@ -11,7 +11,7 @@ def test_profile_excludes_holdout_and_explicit_identifiers(tmp_path, monkeypatch
     url = f"sqlite:///{(tmp_path / 'app.db').as_posix()}"
     monkeypatch.setenv("MODELFORGE_DATABASE_URL", url)
     command.upgrade(Config("alembic.ini"), "head")
-    app = create_app(url, tmp_path / "runtime")
+    app = create_app(url, tmp_path / "runtime", isolated_test=True)
     _, holdout = train_test_split(list(range(50)), test_size=0.2, random_state=42)
     missing_index = holdout[0]
     rows = ["id,x,other,target"]

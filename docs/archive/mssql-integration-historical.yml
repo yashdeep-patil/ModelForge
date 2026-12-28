@@ -1,0 +1,41 @@
+name: Optional dedicated MSSQL integration
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_dedicated_database:
+        description: 'Type YES to use a dedicated ModelForge_Test* database'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  mssql:
+    if: inputs.confirm_dedicated_database == 'YES'
+    runs-on: [self-hosted, windows, x64, modelforge-mssql-test]
+    timeout-minutes: 30
+    env:
+      MODELFORGE_TEST_MSSQL_URL: ${{ secrets.MODELFORGE_TEST_MSSQL_URL }}
+      MODELFORGE_DATABASE_URL: ${{ secrets.MODELFORGE_TEST_MSSQL_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - name: Install pinned Windows dependencies
+        shell: pwsh
+        run: |
+          python -m pip install -r requirements.windows.lock
+          python -m pip install --no-deps -e .
+          python -m pip check
+      - name: Guard and migrate dedicated test database
+        shell: pwsh
+        run: |
+          python -c "import os; from modelforge.runtime_config import _mssql_identity; s,d=_mssql_identity(os.environ['MODELFORGE_TEST_MSSQL_URL'],'test URL'); assert d.startswith('modelforge_test'), 'A dedicated ModelForge_Test* database is required'"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m alembic upgrade head
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run opt-in application MSSQL integration tests
+        shell: pwsh
+        run: python -m pytest tests/test_mssql_integration.py -q -ra

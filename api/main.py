@@ -11,6 +11,7 @@ import io
 import json
 import os
 import threading
+import time
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -23,13 +24,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import delete, select, text, update
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.engine import make_url
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from modelforge.config import AppConfig
 from modelforge.data import ValidationError, _headers
-from modelforge.database import ActiveExperiment, Dataset, Experiment, ModelArtifact, PredictionEvent, RegistryAlias, make_engine, make_sessions
-from modelforge.predict import predict_batch
+from modelforge.database import ActiveExperiment, Dataset, Experiment, ModelArtifact, MonitoringObservation, PredictionEvent, RegistryAlias, make_engine, make_sessions
+from modelforge.predict import predict_batch, prepare_inference_frame
+from modelforge.monitoring import aggregate
+from modelforge.runtime_config import sqlite_url, validate_runtime_databases
 from modelforge.service import RunConfig, load_run_model, run_automl
 
 
@@ -77,38 +79,52 @@ class AliasRequest(BaseModel):
     model_id: str = Field(min_length=1, max_length=80)
 
 
-def create_app(database_url: str | None = None, runtime_root: Path | None = None) -> FastAPI:
+def create_app(database_url: str | None = None, runtime_root: Path | None = None, *, isolated_test: bool = False) -> FastAPI:
     root = Path(runtime_root or os.environ.get("MODELFORGE_RUNTIME_ROOT", "runtime")).resolve()
     root.mkdir(parents=True, exist_ok=True)
     uploads = root / "uploads"
     uploads.mkdir(exist_ok=True)
-    app_database_url = database_url or os.environ.get("MODELFORGE_DATABASE_URL", f"sqlite:///{(root / 'modelforge.db').as_posix()}")
+    app_database_url = database_url or os.environ.get("MODELFORGE_DATABASE_URL") or sqlite_url(root / "modelforge.db")
+    tracking_url = os.environ.get("MODELFORGE_MLFLOW_TRACKING_URI") or sqlite_url(root / "mlflow.db")
+    validate_runtime_databases(app_database_url, tracking_url, isolated_test=isolated_test)
     engine = make_engine(app_database_url)
     sessions = make_sessions(engine)
-    tracking_url = os.environ.get("MODELFORGE_MLFLOW_TRACKING_URI", f"sqlite:///{(root / 'mlflow.db').as_posix()}")
-    app_url, tracking_database_url = make_url(app_database_url), make_url(tracking_url) if tracking_url.startswith("sqlite:") else None
-    same_sqlite_file = bool(tracking_database_url and app_url.get_backend_name() == "sqlite" and app_url.database and tracking_database_url.database and Path(app_url.database).resolve() == Path(tracking_database_url.database).resolve())
-    if tracking_url == app_database_url or same_sqlite_file:
-        raise ValueError("MLflow and application databases must be separate")
+    tracking_engine = make_engine(tracking_url)
     tracker_lock = threading.RLock()
+    monitoring_lock = threading.RLock()
+    monitoring_pending: dict[str, dict] = {}
     tracker_instance = None
+
+    def verify_tracking_schema():
+        if isolated_test:
+            return
+        from mlflow.store.db.utils import _get_latest_schema_revision
+        with tracking_engine.connect() as connection:
+            heads = set(MigrationContext.configure(connection).get_current_heads())
+        if heads != {_get_latest_schema_revision()}:
+            raise ValueError("MLflow database migration required; run mlflow db upgrade")
 
     def tracker():
         nonlocal tracker_instance
         with tracker_lock:
             if tracker_instance is None:
+                verify_tracking_schema()
                 from modelforge.tracking import MLflowTracker
-                tracker_instance = MLflowTracker(tracking_url, root / "mlflow-artifacts")
+                tracker_instance = MLflowTracker(tracking_url, root / "mlflow-artifacts", isolated_test=isolated_test)
             return tracker_instance
 
     @asynccontextmanager
     async def lifespan(app):
         # Single worker only: startup recovery assumes no other worker owns jobs.
-        with sessions.begin() as session:
-            session.execute(update(Experiment).where(Experiment.status.in_(["queued", "running"])).values(status="interrupted", error="Process stopped before completion"))
-            session.execute(delete(ActiveExperiment))
+        try:
+            with sessions.begin() as session:
+                session.execute(update(Experiment).where(Experiment.status.in_(["queued", "running"])).values(status="interrupted", error="Process stopped before completion"))
+                session.execute(delete(ActiveExperiment))
+        except SQLAlchemyError:
+            raise RuntimeError("Application database unavailable or migrations missing; verify connectivity and migration status") from None
         yield
         engine.dispose()
+        tracking_engine.dispose()
 
     app = FastAPI(title="ModelForge", lifespan=lifespan)
     app.state.engine = engine
@@ -168,6 +184,13 @@ def create_app(database_url: str | None = None, runtime_root: Path | None = None
         expected = set(ScriptDirectory(str(Path(__file__).resolve().parents[1] / "migrations")).get_heads())
         if current != expected:
             raise HTTPException(503, "Database migration required: run alembic upgrade head using the API database configuration")
+        if not isolated_test:
+            try:
+                verify_tracking_schema()
+            except ValueError:
+                raise HTTPException(503, "MLflow database migration required: run mlflow db upgrade with its database URL")
+            except Exception:
+                raise HTTPException(503, "MLflow database unavailable")
         return {"status": "ready"}
 
     @app.post("/v1/datasets", status_code=201)
@@ -236,13 +259,24 @@ def create_app(database_url: str | None = None, runtime_root: Path | None = None
                 tracking = result["tracking"]
                 item.mlflow_run_id = tracking["run_id"]
                 session.add(ModelArtifact(id=result["model_id"], experiment_id=experiment_id, registry_name=tracking["registry_name"], registry_version=tracking["registry_version"], bundle_sha256=tracking["bundle_sha256"], model_sha256=tracking["model_sha256"]))
+                session.flush()
+                from api.monitoring import ensure_reference
+                ensure_reference(session, root, session.get(ModelArtifact, result["model_id"]))
                 session.execute(delete(ActiveExperiment).where(ActiveExperiment.experiment_id == experiment_id))
         except Exception as exc:
             with sessions.begin() as session:
                 item = session.get(Experiment, experiment_id)
                 if item:
                     item.status = "failed"
-                    item.error = f"{type(exc).__name__}: {exc}"[:4000]
+                    # Library and database exceptions can embed connection URLs,
+                    # credentials, or private data. Only expose known validation
+                    # and deadline messages through the application API.
+                    if isinstance(exc, ValidationError):
+                        item.error = f"{type(exc).__name__}: {exc}"[:4000]
+                    elif isinstance(exc, TimeoutError):
+                        item.error = "TimeoutError: Training or a dependency timed out."
+                    else:
+                        item.error = f"{type(exc).__name__}: Experiment failed; details withheld."
                 session.execute(delete(ActiveExperiment).where(ActiveExperiment.experiment_id == experiment_id))
 
     @app.post("/v1/experiments", status_code=202)
@@ -378,6 +412,7 @@ def create_app(database_url: str | None = None, runtime_root: Path | None = None
 
     @app.post("/v1/predict")
     def predict(body: PredictionRequest):
+        started = time.perf_counter()
         with sessions() as session:
             model_id = body.model_id
             if body.alias:
@@ -388,25 +423,55 @@ def create_app(database_url: str | None = None, runtime_root: Path | None = None
             item = session.get(ModelArtifact, model_id)
             if item is None:
                 raise HTTPException(404, "Model not found")
-            if item.registry_version:
+            registry_ref = reference(session, item) if item.registry_version else None
+            registry_version = item.registry_version
+        try:
+            if registry_ref:
                 try:
-                    tracker().verify(reference(session, item), root / "models")
-                    if body.alias and tracker().alias_version(body.registry_name, body.alias) != item.registry_version:
+                    tracker().verify(registry_ref, root / "models")
+                    if body.alias and tracker().alias_version(body.registry_name, body.alias) != registry_version:
                         raise HTTPException(409, "Registry alias disagrees with application database; reconciliation required")
                 except HTTPException:
                     raise
-                except Exception:
-                    raise HTTPException(503, "Model registry or artifact verification failed")
-        try:
-            result = predict_batch(load_run_model(root / "models", model_id), body.rows)
-        except (ValidationError, ValueError) as exc:
-            raise HTTPException(422, str(exc))
-        with sessions.begin() as session:
-            session.add(PredictionEvent(id=str(uuid.uuid4()), model_id=model_id, row_count=len(body.rows), duration_ms=result["duration_ms"]))
+                except Exception as exc:
+                    raise HTTPException(503, "Model registry or artifact verification failed") from exc
+            bundle = load_run_model(root / "models", model_id)
+            result = predict_batch(bundle, body.rows)
+        except Exception as exc:
+            with sessions.begin() as session:
+                session.add(PredictionEvent(id=str(uuid.uuid4()), model_id=model_id, row_count=0, duration_ms=(time.perf_counter() - started) * 1000, status="error"))
+            if isinstance(exc, (ValidationError, ValueError)):
+                raise HTTPException(422, str(exc)) from exc
+            raise
+        with monitoring_lock:
+            pending = monitoring_pending.get(model_id)
+            merged = None
+            with sessions.begin() as session:
+                session.add(PredictionEvent(id=str(uuid.uuid4()), model_id=model_id, row_count=len(body.rows), duration_ms=result["duration_ms"], status="success"))
+                from api.monitoring import ensure_reference
+                try:
+                    monitor_reference = ensure_reference(session, root, session.get(ModelArtifact, model_id), bundle)
+                    counts = aggregate(prepare_inference_frame(bundle, body.rows), json.loads(monitor_reference.profile_json))
+                    if pending:
+                        merged = {name: {"rows": item["rows"] + pending[name]["rows"], "missing": item["missing"] + pending[name]["missing"], "bins": [a + b for a, b in zip(item["bins"], pending[name]["bins"])]} for name, item in counts.items()}
+                    else:
+                        merged = counts
+                    rows = next(iter(merged.values()))["rows"]
+                    if rows >= 30:
+                        session.add(MonitoringObservation(id=str(uuid.uuid4()), model_id=model_id, row_count=rows, counts_json=json.dumps(merged, allow_nan=False)))
+                except (ValueError, OSError, ValidationError):
+                    result["monitoring_status"] = "reference_unavailable"
+            if merged:
+                if rows >= 30:
+                    monitoring_pending.pop(model_id, None)
+                else:
+                    monitoring_pending[model_id] = merged
         return result
 
     from api.dashboard import install_dashboard_routes
+    from api.monitoring import install_monitoring_routes
     install_dashboard_routes(app, sessions, root, tracker)
+    install_monitoring_routes(app, sessions, root)
     return app
 
 

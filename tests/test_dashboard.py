@@ -38,6 +38,26 @@ def test_synthetic_demo_is_explicitly_labelled(monkeypatch):
     assert any("Synthetic demo workspace" in item.value for item in app.info)
 
 
+def test_monitoring_page_displays_api_statistics(monkeypatch):
+    def fake_get(self, path):
+        if path == "/ready":
+            return {"status": "ready"}
+        if path == "/v1/models":
+            return [{"id": "test-model", "experiment_id": "experiment", "created_at": "2026-01-01"}]
+        if path == "/v1/experiments":
+            return []
+        if path == "/v1/monitoring/test-model":
+            return {"reference": {"rows": 50}, "operational": {"requests": 3, "rows": 31, "errors": 1, "error_rate": 1 / 3, "p50_ms": 2., "p95_ms": 4.}, "drift": {"min_samples": 30, "limitations": "Drift is not accuracy.", "features": [{"name": "x", "kind": "numeric", "status": "critical", "rows": 31, "psi": .5, "ks_binned": .4, "missing_rate": 0., "unseen_rate": None, "reference_counts": [20, 30], "current_counts": [0, 31], "bin_labels": ["bin 1", "bin 2"], "cuts": [2.]}]}, "history": [{"date": "2026-01-01", "requests": 3, "rows": 31, "errors": 1, "warning_features": 0, "critical_features": 1}]}
+        return []
+    monkeypatch.setattr(Client, "get", fake_get)
+    app = AppTest.from_file("app.py", default_timeout=30)
+    app.query_params["page"] = "Monitoring"
+    app.run()
+    assert not app.exception
+    assert [item.value for item in app.metric][:2] == ["3", "31"]
+    assert any("Drift is not accuracy" in item.value for item in app.warning)
+
+
 @pytest.mark.parametrize("page", ["Overview", "Dataset Intelligence", "Experiment Studio", "Evaluation", "Explainability", "Model Registry", "Predictions", "Monitoring"])
 def test_dashboard_empty_pages_render(monkeypatch, page):
     def fake_get(self, path):

@@ -28,3 +28,9 @@ def test_small_subgroups_suppressed():
 def test_invalid_probability_is_rejected():
     with pytest.raises(ValueError, match="probabilities"):
         evaluate_binary([0, 1], [0, 1], [0.2, np.nan])
+
+
+@pytest.mark.parametrize("predictions", [[0, 2], [0], [[0], [1]]])
+def test_invalid_predictions_are_rejected(predictions):
+    with pytest.raises(ValueError, match="aligned binary"):
+        evaluate_binary([0, 1], predictions, [.2, .8])

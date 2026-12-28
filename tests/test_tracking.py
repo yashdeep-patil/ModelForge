@@ -15,9 +15,8 @@ from api.main import create_app
 def api(tmp_path, monkeypatch):
     url = f"sqlite:///{(tmp_path / 'app.db').as_posix()}"
     monkeypatch.setenv("MODELFORGE_DATABASE_URL", url)
-    monkeypatch.delenv("MODELFORGE_MLFLOW_TRACKING_URI", raising=False)
     command.upgrade(Config("alembic.ini"), "head")
-    app = create_app(url, tmp_path / "runtime")
+    app = create_app(url, tmp_path / "runtime", isolated_test=True)
     with TestClient(app) as client:
         yield client, app, tmp_path
 
@@ -95,13 +94,14 @@ def test_failed_tracking_never_completes_or_registers(api, monkeypatch):
     client, app, _ = api
     tracker = app.state.tracker()
     def failure(*args, **kwargs):
-        raise RuntimeError("synthetic tracking failure")
+        raise RuntimeError("synthetic tracking failure secret-value")
     monkeypatch.setattr(tracker, "complete", failure)
     data = "x,target\n" + "".join(f"{i},{i * 2}\n" for i in range(40))
     dataset = client.post("/v1/datasets", files={"file": ("x.csv", data, "text/csv")}).json()["id"]
     response = client.post("/v1/experiments", json={"dataset_id": dataset, "target_column": "target", "task_type": "regression", "candidates": ["ridge"]})
     experiment = client.get(f"/v1/experiments/{response.json()['id']}").json()
-    assert experiment["status"] == "failed" and "synthetic tracking failure" in experiment["error"]
+    assert experiment["status"] == "failed" and "secret-value" not in experiment["error"]
+    assert "Experiment failed" in experiment["error"]
     assert client.get("/v1/models").json() == []
     runs = tracker.client.search_runs([tracker.client.get_experiment_by_name("ModelForge").experiment_id])
     assert len(runs) == 1 and runs[0].info.status == "FAILED"

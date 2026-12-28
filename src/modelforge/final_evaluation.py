@@ -12,8 +12,8 @@ from sklearn.metrics import (accuracy_score, average_precision_score, balanced_a
 def evaluate_binary(y, predictions, positive_probabilities, *, n_bins=10):
     """Evaluate encoded binary labels, where one is the documented positive class."""
     y, predictions, p = np.asarray(y), np.asarray(predictions), np.asarray(positive_probabilities)
-    if set(np.unique(y)) != {0, 1} or len(y) != len(p) or not np.all(np.isfinite(p)) or np.any((p < 0) | (p > 1)):
-        raise ValueError("Holdout requires both binary classes and finite probabilities in [0, 1]")
+    if y.ndim != 1 or predictions.ndim != 1 or p.ndim != 1 or len(y) != len(p) or len(y) != len(predictions) or set(np.unique(y)) != {0, 1} or not set(np.unique(predictions)) <= {0, 1} or not np.all(np.isfinite(p)) or np.any((p < 0) | (p > 1)):
+        raise ValueError("Holdout requires aligned binary labels and predictions and finite probabilities in [0, 1]")
     fraction, mean = calibration_curve(y, p, n_bins=n_bins, strategy="uniform")
     return {"accuracy": float(accuracy_score(y, predictions)), "macro_f1": float(f1_score(y, predictions, average="macro", zero_division=0)),
             "macro_precision": float(precision_score(y, predictions, average="macro", zero_division=0)), "macro_recall": float(recall_score(y, predictions, average="macro", zero_division=0)),

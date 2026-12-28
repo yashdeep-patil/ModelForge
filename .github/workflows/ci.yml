@@ -1,0 +1,44 @@
+name: Portable CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+          cache: pip
+          cache-dependency-path: requirements.lock
+      - name: Install locked dependencies
+        run: |
+          python -m pip install -r requirements.lock
+          python -m pip install --no-deps -e .
+          python -m pip check
+      - name: Lint critical Python errors
+        run: |
+          python -m pip install ruff==0.11.13
+          ruff check --select E9,F63,F7,F82 api src ui migrations tests
+      - name: Portable tests (historical MSSQL tests excluded)
+        run: python -m pytest -q -ra
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose structure
+        run: docker compose config --quiet
+      - name: Build Linux AMD64 image
+        run: docker build --platform linux/amd64 -t modelforge:ci .
+      - name: Check non-root user, package imports, and dependencies
+        run: |
+          docker run --rm --entrypoint python modelforge:ci -c "import os, sqlite3, modelforge, xgboost, sklearn, scipy, shap; assert os.getuid() != 0; print('container smoke passed')"
+          docker run --rm --entrypoint python modelforge:ci -m pip check
+          docker run --rm --entrypoint sh modelforge:ci -c 'test ! -e /app/.git && test ! -e /app/.env && test ! -e /app/data && test ! -e /app/reports && test ! -e /app/PROJECT_JOURNEY.md'

@@ -52,12 +52,17 @@ def _scalars(value, prefix=""):
 
 
 class MLflowTracker:
-    def __init__(self, tracking_uri: str, artifact_root: Path):
+    def __init__(self, tracking_uri: str, artifact_root: Path, *, isolated_test: bool = False):
         # MLflow's optional emoji URL print fails on Windows non-UTF-8 consoles.
         os.environ.setdefault("MLFLOW_SUPPRESS_PRINTING_URL_TO_STDOUT", "true")
         parsed = urlparse(tracking_uri)
-        if parsed.username or parsed.password or parsed.scheme not in {"sqlite", "http", "https"} or (parsed.scheme in {"http", "https"} and parsed.hostname not in {"127.0.0.1", "localhost", "::1"}) or (parsed.scheme == "sqlite" and (not parsed.path or parsed.path.endswith(":memory:"))):
-            raise ValueError("MLflow URI must be a local SQLite database or loopback server")
+        if parsed.scheme != "sqlite" or not parsed.path or parsed.path.endswith(":memory:"):
+            raise ValueError("MLflow requires a local file-backed SQLite database")
+        from .database import make_engine
+        engine = make_engine(tracking_uri)
+        with engine.connect():
+            pass
+        engine.dispose()
         self.uri = tracking_uri
         self.root = Path(artifact_root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
