@@ -30,6 +30,15 @@ pickle/joblib safe for untrusted model files. Prediction inputs are not logged.
 Model monitoring aggregates can reveal sensitive patterns and may lose pending
 counts on restart; see [monitoring.md](monitoring.md).
 
+Dataset profiling records a holdout split digest in the runtime
+`holdout-reservations` directory before returning any analysis. Back up this
+directory alongside the application database and uploads. Both profile formats
+share the reservation, including byte-identical re-uploads. Profiles and new
+experiments that would use a different split return HTTP 409. For uploads with
+older experiments, profiling must agree with their splits before a reservation
+can be created. The profile request and response formats otherwise stay the
+same, and the reservation stores no row values or indices.
+
 MLflow and application database updates are not one distributed transaction.
 A crash can leave an orphaned bundle, registry version, or alias mismatch.
 Stop the worker, inspect independent hashes and run references, and reconcile
@@ -40,3 +49,24 @@ excluded engineering diary and prior MSSQL reports remain historical evidence.
 API; it does not prove database identity or run training. `scripts/capture_dashboard.py`
 captures page headings to ignored private reports and requires Node and Edge on
 Windows. Screenshots may contain private data; review before sharing.
+
+## Dashboard cross-validation
+
+ModelForge uses five development folds for both task types. The API uses the
+default `AppConfig`, and Experiment Studio displays the fixed fold count.
+Candidate and Optuna scores use the same development folds. Final evaluation
+uses the reserved holdout after the configuration is frozen.
+
+A configurable fold count would need an optional, bounded field shared by
+profiling and experiment requests, with five as the default for existing
+clients. Dataset validation and splitting would need to check development
+size, classification class and group support, and regression fold feasibility
+for the requested count. Candidate training, the dummy baseline, and both
+Optuna paths would need to consume the same validated folds, including removal
+of the classification tuner’s exact-five guard. Persist the setting in the
+experiment configuration, split and fold manifests, and tracked provenance
+so their hashes reflect the chosen folds. Existing artifacts should remain
+readable under their original manifests. Test backward compatibility, invalid
+counts, reproducibility, class and group isolation, rare-class failures,
+regression fold sizes, manifest hashes, and holdout exclusion before exposing
+the setting in the dashboard.

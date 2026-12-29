@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 import csv
-import hashlib
 import json
 import re
 from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
+import pandas as pd
 from fastapi import HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
@@ -19,6 +19,7 @@ from modelforge.database import Dataset, Experiment, ModelArtifact, PredictionEv
 from modelforge.predict import prepare_inference_frame
 from modelforge.service import load_run_model
 from modelforge.split import split_dataset
+from api.holdout import read_upload, split_upload
 
 
 class ProfileRequest(BaseModel):
@@ -26,6 +27,7 @@ class ProfileRequest(BaseModel):
     target_column: str = Field(min_length=1, max_length=100)
     excluded_columns: list[str] = Field(default_factory=list, max_length=100)
     task_type: Literal["classification", "regression"] = "classification"
+    include_intelligence: bool = False
 
 
 class ExplainRequest(BaseModel):
@@ -33,21 +35,83 @@ class ExplainRequest(BaseModel):
     rows: list[dict[str, Any]] | None = Field(default=None, min_length=1, max_length=1)
 
 
-def install_dashboard_routes(app, sessions, root: Path, tracker):
+def numeric_distribution(series):
+    values = series.to_numpy(dtype=float, na_value=np.nan)
+    values = values[np.isfinite(values)]
+    if not len(values):
+        return {"bins": [], "observed": 0}
+    low, high = float(values.min()), float(values.max())
+    if low == high:
+        bins = [{"lower": low, "upper": high, "count": len(values)}]
+    else:
+        # Scale before computing edges to avoid overflow on finite, extreme inputs.
+        scale = max(abs(low), abs(high))
+        inner_edges = np.linspace(low / scale, high / scale, 13)[1:-1] * scale
+        edges = np.unique(np.r_[low, inner_edges.clip(low, high), high])
+        indices = np.searchsorted(edges[1:-1], values, side="right")
+        counts = np.bincount(indices, minlength=len(edges) - 1)
+        bins = [
+            {"lower": float(left), "upper": float(right), "count": int(count)}
+            for left, right, count in zip(edges, edges[1:], counts)
+        ]
+    return {"bins": bins, "observed": len(values)}
+
+
+def development_intelligence(development, feature_columns, target, task_type):
+    """Only accept the validated development partition at the call site."""
+    preview_columns = [*feature_columns[:16], target]
+    preview = development.loc[:, preview_columns].sample(n=min(20, len(development)), random_state=42)
+
+    def preview_value(value):
+        if pd.isna(value) or isinstance(value, float) and not np.isfinite(value):
+            return None
+        if isinstance(value, str) and len(value) > 160:
+            return value[:159] + "…"
+        return value
+
+    numeric = development.loc[:, list(feature_columns)].select_dtypes(include="number")
+    distributions = {name: numeric_distribution(numeric[name]) for name in numeric}
+    eligible = [
+        name for name, dist in distributions.items()
+        if len(dist["bins"]) > 1
+    ]
+    correlation_data = numeric.loc[:, eligible[:12]].replace([np.inf, -np.inf], np.nan)
+    # Rescale inputs to avoid overflow while preserving Pearson correlation.
+    correlations = (correlation_data / correlation_data.abs().max()).corr(min_periods=3)
+    target_distribution = (
+        [{"label": str(label), "count": int(count)} for label, count in development[target].value_counts().items()]
+        if task_type == "classification" else numeric_distribution(development[target])
+    )
+    return {
+        "preview": {
+            "columns": preview_columns,
+            "rows": [[preview_value(value) for value in row] for row in preview.itertuples(index=False, name=None)],
+        },
+        "numeric_distributions": distributions,
+        "target_distribution": target_distribution,
+        "correlations": {
+            "columns": correlations.columns.tolist(),
+            "eligible_features": len(eligible),
+            "values": correlations.astype(object).where(correlations.notna(), None).to_numpy().tolist(),
+        },
+    }
+
+
+def attribution_limitation(output_space):
+    limitation = "Attributions describe model behavior, not causation."
+    if output_space == "log_odds":
+        limitation += " Log-odds contributions are not probability changes."
+    elif output_space == "probability":
+        limitation += " Model probabilities may be uncalibrated."
+    return limitation
+
+
+def install_dashboard_routes(app, sessions, root: Path, tracker, reservations):
     def source_for(session, dataset_id):
         dataset = session.get(Dataset, dataset_id)
         if not dataset:
             raise HTTPException(404, "Dataset not found")
-        if dataset.path != dataset.id + ".csv":
-            raise HTTPException(500, "Invalid stored dataset path")
-        path = root / "uploads" / dataset.path
-        if path.is_symlink() or not path.is_file():
-            raise HTTPException(409, "Stored dataset is unavailable")
-        with path.open("rb") as stream:
-            payload = stream.read(20 * 1024 * 1024 + 1)
-        if len(payload) > 20 * 1024 * 1024 or hashlib.sha256(payload).hexdigest() != dataset.sha256:
-            raise HTTPException(409, "Stored dataset integrity check failed")
-        return dataset, payload
+        return dataset, read_upload(root, dataset)
 
     def verified_model(session, model_id):
         item = session.get(ModelArtifact, model_id)
@@ -104,15 +168,21 @@ def install_dashboard_routes(app, sessions, root: Path, tracker):
     def profile(dataset_id: str, body: ProfileRequest):
         with sessions() as session:
             _, payload = source_for(session, dataset_id)
+        configuration = (body.target_column, tuple(sorted(set(body.excluded_columns))), body.task_type)
         try:
-            validated = load_and_validate_csv(payload, target_column=body.target_column, excluded_columns=body.excluded_columns, task_type=body.task_type)
-            split = split_dataset(validated)
+            validated, split = split_upload(payload, *configuration)
         except ValidationError as exc:
             raise HTTPException(422, str(exc)) from exc
         dev = split.development
-        features = dev.loc[:, list(validated.feature_columns)]
         labels = dev[body.target_column].unique().tolist() if body.task_type == "classification" else []
-        return {"scope": "development", "dataset_hash": validated.dataset_hash, "split_hash": split.manifest["split_hash"], "development_rows": len(dev), "holdout_rows": len(split.holdout), "feature_count": len(validated.feature_columns), "exact_duplicates_removed": validated.duplicates_removed, "development_duplicate_feature_rows": int(features.duplicated(keep=False).sum()), "labels": labels, "features": [{"name": name, "dtype": str(features[name].dtype), "missing": int(features[name].isna().sum()), "distinct": int(features[name].nunique(dropna=True))} for name in validated.feature_columns]}
+        with sessions() as session:
+            reservations.reserve_profile(session, validated.dataset_hash, payload,
+                                         split.manifest["split_hash"], configuration)
+        features = dev.loc[:, list(validated.feature_columns)]
+        result = {"scope": "development", "dataset_hash": validated.dataset_hash, "split_hash": split.manifest["split_hash"], "development_rows": len(dev), "holdout_rows": len(split.holdout), "feature_count": len(validated.feature_columns), "exact_duplicates_removed": validated.duplicates_removed, "development_duplicate_feature_rows": int(features.duplicated(keep=False).sum()), "labels": labels, "features": [{"name": name, "dtype": str(features[name].dtype), "missing": int(features[name].isna().sum()), "distinct": int(features[name].nunique(dropna=True))} for name in validated.feature_columns]}
+        if body.include_intelligence:
+            result["intelligence"] = development_intelligence(dev, validated.feature_columns, body.target_column, body.task_type)
+        return result
 
     @app.get("/v1/models/{model_id}/schema")
     def model_schema(model_id: str):
@@ -188,6 +258,6 @@ def install_dashboard_routes(app, sessions, root: Path, tracker):
             explained = explain(bundle, background, sample)
             values = explained["aggregated_values"]
             base_value = float(explained["base_values"][0]) if body.rows else None
-            return {"scope": "individual input" if body.rows else "development sample", "background_rows": len(background), "sample_rows": len(sample), "output_space": explained["output_space"], "max_additivity_error": explained["max_additivity_error"], "base_value": base_value, "model_output": base_value + float(values[0].sum()) if body.rows else None, "features": [{"name": name, "value": float(values[0, i]) if body.rows else float(np.mean(np.abs(values[:, i])))} for i, name in enumerate(explained["original_features"])], "limitation": "Attributions describe model behavior, not causation. Log-odds are not probability changes."}
+            return {"scope": "individual input" if body.rows else "development sample", "background_rows": len(background), "sample_rows": len(sample), "output_space": explained["output_space"], "positive_class": explained["positive_class"], "max_additivity_error": explained["max_additivity_error"], "base_value": base_value, "model_output": base_value + float(values[0].sum()) if body.rows else None, "features": [{"name": name, "value": float(values[0, i]) if body.rows else float(np.mean(np.abs(values[:, i])))} for i, name in enumerate(explained["original_features"])], "limitation": attribution_limitation(explained["output_space"])}
         except (ValidationError, ValueError, TypeError) as exc:
             raise HTTPException(422, str(exc)) from exc

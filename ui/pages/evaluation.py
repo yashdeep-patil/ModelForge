@@ -1,60 +1,104 @@
 import pandas as pd
 import altair as alt
 import streamlit as st
-from ui.shared import call, experiment_title, heading, metrics_table, pretty_algorithm
+from ui.shared import call, context_picker, experiment_title, heading, metrics_table, pretty_algorithm
+
+
+def confusion_matrix_chart(matrix, label_mapping):
+    inverse = {int(code): str(label) for label, code in label_mapping.items()}
+    labels = [inverse.get(index, str(index)) for index in range(len(matrix))]
+    points = pd.DataFrame([
+        {"Actual": labels[i], "Predicted": labels[j], "Count": count}
+        for i, row in enumerate(matrix) for j, count in enumerate(row)
+    ])
+    base = alt.Chart(points).encode(
+        x=alt.X("Predicted:N", sort=labels, title="Predicted class", axis=alt.Axis(labelAngle=0, labelLimit=140)),
+        y=alt.Y("Actual:N", sort=labels, title="Actual class", axis=alt.Axis(labelLimit=140)),
+    )
+    cells = base.mark_rect(stroke="white", strokeWidth=2).encode(
+        color=alt.Color("Count:Q", scale=alt.Scale(scheme="tealblues"), legend=None),
+        tooltip=["Actual:N", "Predicted:N", "Count:Q"],
+    )
+    text = base.mark_text(fontSize=16, fontWeight="bold").encode(
+        text="Count:Q",
+        color=alt.condition(alt.datum.Count > points["Count"].max() / 2,
+                            alt.value("white"), alt.value("#142b43")),
+    )
+    return (cells + text).properties(height=235)
+
 
 def render(client):
     heading("Assess / evaluation", "Evaluate the frozen model", "Review the recorded holdout results and development baseline without rerunning evaluation.")
-    items = call(lambda: client.get("/v1/experiments"), [])
+    items = call(lambda: client.get("/v1/experiments"))
+    if items is None:
+        return
     completed = [item for item in items if item["status"] == "completed" and item.get("result")]
     if not completed:
         st.info("Complete an experiment to see its evaluation.")
         return
-    selected = st.selectbox("Completed experiment", completed, format_func=lambda item: f"{experiment_title(item)} · #{len(completed) - completed.index(item)}")
+    by_id = {item["id"]: item for item in completed}
+    labels = {item["id"]: f"{experiment_title(item)} · #{len(completed) - index}" for index, item in enumerate(completed)}
+    selected_id = context_picker("Completed experiment", list(by_id), labels,
+                                 key="evaluation-experiment", context="selected_experiment", allow_fallback=False)
+    if selected_id is None:
+        st.info("The selected experiment has no completed evaluation. Choose a completed experiment to view its results.")
+        return
+    selected = by_id[selected_id]
     result = selected["result"]
     evaluation = result.get("evaluation", {})
     st.caption(f"Selected model: {pretty_algorithm(result.get('selected'))} · Holdout evaluation is not used for selection")
     with st.expander("Experiment technical details"):
         st.code(f"Experiment: {selected['id']}\nModel: {result.get('model_id', 'unavailable')}")
-    metric_names = ("accuracy", "macro_f1", "balanced_accuracy", "roc_auc") if selected["config"]["task_type"] == "classification" else ("rmse", "mae", "r2")
-    columns = st.columns(len(metric_names))
-    for column, name in zip(columns, metric_names):
+    classification = selected["config"]["task_type"] == "classification"
+    primary = {"accuracy": "Accuracy", "macro_f1": "Macro F1", "balanced_accuracy": "Balanced accuracy", "roc_auc": "ROC AUC"} if classification else {"rmse": "RMSE", "mae": "MAE", "r2": "R²"}
+    st.subheader("Final holdout")
+    if not evaluation:
+        st.info("No final holdout metrics were recorded for this experiment.")
+    for column, (name, label) in zip(st.columns(len(primary)), primary.items()):
         value = evaluation.get(name)
-        column.metric(name.replace("_", " ").upper(), f"{value:.4f}" if isinstance(value, (int, float)) else "—")
+        column.metric(label, f"{value:.4f}" if isinstance(value, (int, float)) else "—")
     metrics = metrics_table(evaluation)
     if not metrics.empty:
         with st.expander("All recorded metrics"):
             st.dataframe(metrics, hide_index=True, use_container_width=True)
-    if selected["config"]["task_type"] == "classification":
+    if classification:
         left, right = st.columns(2)
         with left:
             st.subheader("Confusion matrix")
             if evaluation.get("confusion_matrix"):
-                inverse = {int(code): str(label) for label, code in result.get("frozen", {}).get("label_mapping", {}).items()}
-                labels = [inverse.get(0, "0"), inverse.get(1, "1")]
-                matrix = evaluation["confusion_matrix"]
-                points = pd.DataFrame([{"Actual": labels[i], "Predicted": labels[j], "Count": matrix[i][j]} for i in range(2) for j in range(2)])
-                base = alt.Chart(points).encode(x=alt.X("Predicted:N", sort=labels), y=alt.Y("Actual:N", sort=labels))
-                cells = base.mark_rect().encode(color=alt.Color("Count:Q", scale=alt.Scale(scheme="tealblues")), tooltip=["Actual", "Predicted", "Count"])
-                text = base.mark_text(fontSize=16, fontWeight="bold").encode(text="Count:Q", color=alt.condition(alt.datum.Count > max(max(row) for row in matrix) / 2, alt.value("white"), alt.value("#142b43")))
-                st.altair_chart((cells + text).properties(height=230), use_container_width=True)
+                mapping = (result.get("frozen") or {}).get("label_mapping", {})
+                st.altair_chart(confusion_matrix_chart(evaluation["confusion_matrix"], mapping), width="stretch")
+                if any(len(str(label)) > 14 for label in mapping):
+                    st.caption("Hover over a cell for the full class labels and count.")
+            else:
+                st.info("No confusion matrix was recorded.")
         with right:
             st.subheader("Calibration")
             curve = evaluation.get("calibration_curve", {})
             if curve.get("mean_predicted_probability"):
-                data = pd.DataFrame({"Predicted probability": curve["mean_predicted_probability"], "Observed fraction": curve["fraction_positive"]})
-                observed = alt.Chart(data).mark_line(point=True, color="#178b82").encode(x=alt.X("Predicted probability:Q", scale=alt.Scale(domain=[0, 1])), y=alt.Y("Observed fraction:Q", scale=alt.Scale(domain=[0, 1])), tooltip=[alt.Tooltip("Predicted probability:Q", format=".3f"), alt.Tooltip("Observed fraction:Q", format=".3f")])
-                ideal = alt.Chart(pd.DataFrame({"x": [0, 1], "y": [0, 1]})).mark_line(strokeDash=[4, 4], color="#a8b8c8").encode(x="x:Q", y="y:Q")
-                st.altair_chart((ideal + observed).properties(height=230).interactive(), use_container_width=True)
-                st.caption("Dashed line represents perfect calibration.")
+                x, y = "Mean predicted probability", "Observed positive rate"
+                data = pd.DataFrame({x: curve["mean_predicted_probability"], y: curve["fraction_positive"]})
+                base = alt.Chart().encode(
+                    x=alt.X(f"{x}:Q", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format=".0%")),
+                    y=alt.Y(f"{y}:Q", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format=".0%")),
+                )
+                observed = base.mark_line(point={"size": 66, "filled": True}, color="#087f78").encode(
+                    tooltip=[alt.Tooltip(f"{x}:Q", format=".1%"), alt.Tooltip(f"{y}:Q", format=".1%")]
+                ).properties(data=data)
+                ideal = base.mark_line(strokeDash=[4, 4], color="#697e92").properties(data=pd.DataFrame({x: [0, 1], y: [0, 1]}))
+                st.altair_chart((ideal + observed).properties(height=235), width="stretch")
+                positive = (result.get("frozen") or {}).get("positive_class")
+                if positive is not None:
+                    st.caption(f"Positive class: {positive}")
+                st.caption("Each point represents a populated holdout probability bin. The dashed diagonal is perfect calibration.")
             else:
                 st.info("Calibration points unavailable.")
-        st.caption("ROC-AUC is shown above when recorded. A ROC curve is not stored for these runs.")
     else:
         st.subheader("Residual diagnostics")
         image = call(lambda: client.get(f"/v1/experiments/{selected['id']}/residual-plot"))
         if image:
-            st.image(image, use_container_width=True)
+            with st.expander("Recorded holdout diagnostic plots", expanded=True):
+                st.image(image, caption="Residual = actual − predicted. The horizontal zero line marks an exact prediction.", width="content")
     st.divider()
     st.subheader("Development baseline")
     baseline = result.get("baseline") or result.get("candidates", {}).get("dummy")

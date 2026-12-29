@@ -33,6 +33,7 @@ from modelforge.predict import predict_batch, prepare_inference_frame
 from modelforge.monitoring import aggregate
 from modelforge.runtime_config import sqlite_url, validate_runtime_databases
 from modelforge.service import RunConfig, load_run_model, run_automl
+from api.holdout import HoldoutReservations, read_upload, split_upload
 
 
 class ExperimentRequest(BaseModel):
@@ -90,6 +91,7 @@ def create_app(database_url: str | None = None, runtime_root: Path | None = None
     engine = make_engine(app_database_url)
     sessions = make_sessions(engine)
     tracking_engine = make_engine(tracking_url)
+    reservations = HoldoutReservations(root)
     tracker_lock = threading.RLock()
     monitoring_lock = threading.RLock()
     monitoring_pending: dict[str, dict] = {}
@@ -283,13 +285,22 @@ def create_app(database_url: str | None = None, runtime_root: Path | None = None
     def start_experiment(body: ExperimentRequest, background: BackgroundTasks):
         experiment_id = str(uuid.uuid4())
         try:
-            with sessions.begin() as session:
+            with reservations.lock, sessions.begin() as session:
                 dataset = session.get(Dataset, body.dataset_id)
                 if dataset is None:
                     raise HTTPException(404, "Dataset not found")
                 if dataset.path != dataset.id + ".csv":
                     raise HTTPException(500, "Invalid stored dataset path")
                 path, dataset_hash = uploads / dataset.path, dataset.sha256
+                recorded = reservations.recorded_split(dataset_hash)
+                if recorded is not None:
+                    try:
+                        _, split = split_upload(read_upload(root, dataset), body.target_column,
+                                                body.excluded_columns, body.task_type)
+                    except ValidationError as exc:
+                        raise HTTPException(422, str(exc)) from exc
+                    if split.manifest["split_hash"] != recorded:
+                        raise HTTPException(409, "This CSV already has a different reserved holdout. Use the original split settings.")
                 session.add(Experiment(id=experiment_id, dataset_id=dataset.id, status="queued", config_json=body.model_dump_json()))
                 session.flush()
                 session.add(ActiveExperiment(id=1, experiment_id=experiment_id))
@@ -470,7 +481,7 @@ def create_app(database_url: str | None = None, runtime_root: Path | None = None
 
     from api.dashboard import install_dashboard_routes
     from api.monitoring import install_monitoring_routes
-    install_dashboard_routes(app, sessions, root, tracker)
+    install_dashboard_routes(app, sessions, root, tracker, reservations)
     install_monitoring_routes(app, sessions, root)
     return app
 

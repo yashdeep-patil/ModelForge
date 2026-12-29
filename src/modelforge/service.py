@@ -232,10 +232,24 @@ def _run_regression(dataset, target_column, config, directory, model_root, repor
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-        fig, axes = plt.subplots(1, 2, figsize=(10, 4))
-        axes[0].scatter(actual, predicted); axes[0].set(xlabel="Actual", ylabel="Predicted", title="Actual vs predicted")
-        axes[1].scatter(predicted, residuals); axes[1].axhline(0); axes[1].set(xlabel="Predicted", ylabel="Residual", title="Residual analysis")
-        fig.tight_layout(); fig.savefig(directory / "regression_diagnostics.png"); plt.close(fig)
+        fig, axes = plt.subplots(2, 1, figsize=(7, 7), layout="constrained")
+        low = min(actual.min(), predicted.min())
+        high = max(actual.max(), predicted.max())
+        axes[0].plot([low, high], [low, high], linestyle="--", color="#64788d", label="Exact prediction")
+        axes[0].scatter(actual, predicted, s=18, alpha=.6, color="#087f78", edgecolors="none")
+        axes[0].set(xlabel="Actual value", ylabel="Predicted value", title="Actual vs. predicted")
+        axes[0].legend(frameon=False)
+        axes[1].scatter(predicted, residuals, s=18, alpha=.6, color="#087f78", edgecolors="none")
+        axes[1].axhline(0, linestyle="--", color="#64788d")
+        extent = np.max(np.abs(residuals))
+        if extent > 0:
+            axes[1].set_ylim(-1.05 * extent, 1.05 * extent)
+        axes[1].set(xlabel="Predicted value", ylabel="Actual − predicted", title="Residuals vs. predicted")
+        for axis in axes:
+            axis.grid(alpha=.2)
+            axis.set_axisbelow(True)
+        fig.savefig(directory / "regression_diagnostics.png", dpi=150)
+        plt.close(fig)
         frozen_report = {"checkpoint_sha256": hashlib.sha256(checkpoint.read_bytes()).hexdigest(), "frozen_hash": frozen_hash, "frozen": frozen, "evaluation": evaluation}
         report_path = directory / "evaluation.json"; report_path.write_text(json.dumps(frozen_report, indent=2, allow_nan=False), encoding="utf-8")
         publish_bundle(Path(model_root), report["run_id"], checkpoint, report_path, {"config_hash": report["config_hash"], **report["provenance"]})
