@@ -184,7 +184,7 @@ def render(client):
                                                             range=["#087f78", "#6082a0", "#9da8b3"]), legend=None),
                 )
                 spread = chart.mark_rule(color="#243b53", strokeWidth=2).encode(x="low:Q", x2="high:Q")
-                st.altair_chart((bars + spread).properties(height=max(180, 80 + len(valid) * 42)).interactive(bind_x=True, bind_y=False), use_container_width=True)
+                st.altair_chart((bars + spread).properties(height=max(180, 80 + len(valid) * 42)).interactive(bind_x=True, bind_y=False), width="stretch")
                 st.caption("Bars show mean development CV scores. Lines show ±1 standard deviation.")
             st.dataframe(frame, hide_index=True, width="stretch", column_config={
                 "CV mean": st.column_config.NumberColumn(format="%.4f"),

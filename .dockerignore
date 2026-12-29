@@ -8,6 +8,8 @@
 !README.md
 !alembic.ini
 !app.py
+!.streamlit/
+!.streamlit/config.toml
 !src/
 !src/**
 !api/
@@ -51,3 +53,10 @@
 **/.git/
 **/.env
 **/.env.*
+**/*.db
+**/*.db-*
+**/*.sqlite
+**/*.sqlite-*
+**/*.sqlite3
+**/*.sqlite3-*
+**/secrets.toml

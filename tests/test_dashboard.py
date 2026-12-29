@@ -1,12 +1,15 @@
 """Network-free checks of the API client and dashboard overview."""
 import httpx
 import json
+from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 from ui.client import APIError, Client
 from ui.pages.evaluation import confusion_matrix_chart
 from ui.pages.monitoring import distribution_chart, history_chart
 from ui.pages.predictions import batch_rows, csv_template
+
+APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
 
 
 def test_client_reports_structured_errors(monkeypatch):
@@ -25,7 +28,7 @@ def test_dashboard_overview_uses_api_values(monkeypatch):
     def fake_get(self, path):
         return {"/ready": {"status": "ready"}, "/v1/services": {"api": "ready", "database": "ready", "mlflow": "ready"}, "/v1/overview": {"datasets": 2, "experiments": 3, "models": 1, "prediction_events": 4, "average_prediction_ms": 5.0, "recent": []}, "/v1/benchmarks": []}[path]
     monkeypatch.setattr(Client, "get", fake_get)
-    app = AppTest.from_file("app.py", default_timeout=30).run()
+    app = AppTest.from_file(APP_PATH, default_timeout=30).run()
     assert not app.exception
     assert [item.value for item in app.metric] == ["2", "3", "1", "4"]
     assert "A clearer view" in app.title[0].value
@@ -36,7 +39,7 @@ def test_synthetic_demo_is_explicitly_labelled(monkeypatch):
     def fake_get(self, path):
         return {"/ready": {"status": "ready"}, "/v1/services": {"api": "ready", "database": "ready", "mlflow": "ready"}, "/v1/overview": {"datasets": 0, "experiments": 0, "models": 0, "prediction_events": 0, "average_prediction_ms": None, "recent": []}, "/v1/benchmarks": []}[path]
     monkeypatch.setattr(Client, "get", fake_get)
-    app = AppTest.from_file("app.py", default_timeout=30).run()
+    app = AppTest.from_file(APP_PATH, default_timeout=30).run()
     assert not app.exception
     assert any("Synthetic demo workspace" in item.value for item in app.info)
 
@@ -53,7 +56,7 @@ def test_monitoring_page_displays_api_statistics(monkeypatch):
             return {"reference": {"rows": 50}, "operational": {"requests": 3, "rows": 31, "errors": 1, "error_rate": 1 / 3, "p50_ms": 2., "p95_ms": 4.}, "drift": {"min_samples": 30, "limitations": "Drift is not accuracy.", "features": [{"name": "x", "kind": "numeric", "status": "critical", "rows": 31, "psi": .5, "ks_binned": .4, "missing_rate": 0., "unseen_rate": None, "reference_counts": [20, 30], "current_counts": [0, 31], "bin_labels": ["bin 1", "bin 2"], "cuts": [2.]}]}, "history": [{"date": "2026-01-01", "requests": 3, "rows": 31, "errors": 1, "warning_features": 0, "critical_features": 1}]}
         return []
     monkeypatch.setattr(Client, "get", fake_get)
-    app = AppTest.from_file("app.py", default_timeout=30)
+    app = AppTest.from_file(APP_PATH, default_timeout=30)
     app.query_params["page"] = "Monitoring"
     app.run()
     assert not app.exception
@@ -72,7 +75,7 @@ def test_dashboard_empty_pages_render(monkeypatch, page):
             return {"api": "ready", "database": "ready", "mlflow": "ready"}
         return []
     monkeypatch.setattr(Client, "get", fake_get)
-    app = AppTest.from_file("app.py", default_timeout=30)
+    app = AppTest.from_file(APP_PATH, default_timeout=30)
     app.query_params["page"] = page
     app.run()
     assert not app.exception
@@ -93,14 +96,14 @@ def test_explanation_page_renders_api_result(monkeypatch):
         return {"scope": "development sample", "sample_rows": 10, "output_space": "prediction", "max_additivity_error": 0.0, "features": [{"name": "x", "value": 1.25}]}
     monkeypatch.setattr(Client, "get", fake_get)
     monkeypatch.setattr(Client, "post", fake_post)
-    app = AppTest.from_file("app.py", default_timeout=30)
+    app = AppTest.from_file(APP_PATH, default_timeout=30)
     app.query_params["page"] = "Explainability"
     app.run()
     assert not app.exception
     app.button[0].click().run()
     assert not app.exception
     assert any("Output space: prediction" in item.value for item in app.caption)
-    assert "cornerRadiusEnd" not in app.get("arrow_vega_lite_chart")[0].proto.spec
+    assert "cornerRadiusEnd" not in app.get("vega_lite_chart")[0].proto.spec
 
 
 def test_new_experiment_becomes_selected(monkeypatch):
@@ -122,7 +125,7 @@ def test_new_experiment_becomes_selected(monkeypatch):
         return {"id": "new", "status": "queued"}
 
     monkeypatch.setattr(Client, "post", fake_post)
-    app = AppTest.from_file("app.py", default_timeout=30)
+    app = AppTest.from_file(APP_PATH, default_timeout=30)
     app.query_params["page"] = "Experiment Studio"
     for key, value in {"dataset_id": "dataset", "target_column": "target", "excluded_columns": [], "task_type": "classification", "dataset_config_context": ("dataset", "target", (), "classification"), "profile_context": ("dataset", "target", (), "classification"), "profile": {"labels": ["no", "yes"]}, "selected_experiment": "old", "experiment_picker": "old"}.items():
         app.session_state[key] = value
@@ -147,7 +150,7 @@ def test_target_requires_explicit_selection(monkeypatch):
             return {"rows": 40, "column_count": 3, "columns": ["id", "feature", "target"]}
         raise AssertionError(path)
     monkeypatch.setattr(Client, "get", fake_get)
-    app = AppTest.from_file("app.py", default_timeout=30)
+    app = AppTest.from_file(APP_PATH, default_timeout=30)
     app.query_params["page"] = "Dataset Intelligence"
     app.run()
     assert not app.exception
@@ -168,7 +171,7 @@ def test_target_is_cleared_when_switching_datasets(monkeypatch):
             return {"rows": 40, "column_count": 2, "columns": ["id", "target"]}
         raise AssertionError(path)
     monkeypatch.setattr(Client, "get", fake_get)
-    app = AppTest.from_file("app.py", default_timeout=30)
+    app = AppTest.from_file(APP_PATH, default_timeout=30)
     app.query_params["page"] = "Dataset Intelligence"
     app.run()
     next(widget for widget in app.selectbox if widget.label == "Target column").select("target").run()
@@ -190,7 +193,7 @@ def test_prediction_displays_probability_for_predicted_class(monkeypatch):
         raise AssertionError(path)
     monkeypatch.setattr(Client, "get", fake_get)
     monkeypatch.setattr(Client, "post", lambda self, path, payload=None, **kwargs: {"predictions": [{"label": "no", "positive_probability": 0.2}], "positive_class": "yes", "duration_ms": 3.0})
-    app = AppTest.from_file("app.py", default_timeout=30)
+    app = AppTest.from_file(APP_PATH, default_timeout=30)
     app.query_params["page"] = "Predictions"
     app.run()
     next(button for button in app.button if button.label == "Predict").click().run()
@@ -208,7 +211,7 @@ def test_registry_unavailable_does_not_show_alias_actions(monkeypatch):
             raise APIError("Registry aliases require reconciliation")
         raise AssertionError(path)
     monkeypatch.setattr(Client, "get", fake_get)
-    app = AppTest.from_file("app.py", default_timeout=30)
+    app = AppTest.from_file(APP_PATH, default_timeout=30)
     app.query_params["page"] = "Model Registry"
     app.run()
     assert not app.exception
@@ -231,14 +234,14 @@ def test_comparison_and_evaluation_charts_render(monkeypatch, page):
             return experiment
         raise AssertionError(path)
     monkeypatch.setattr(Client, "get", fake_get)
-    app = AppTest.from_file("app.py", default_timeout=30)
+    app = AppTest.from_file(APP_PATH, default_timeout=30)
     app.query_params["page"] = page
     app.run()
     assert not app.exception
-    assert app.get("arrow_vega_lite_chart")
+    assert app.get("vega_lite_chart")
     if page == "Experiment Studio":
-        assert "cornerRadiusEnd" not in app.get("arrow_vega_lite_chart")[0].proto.spec
-        assert json.loads(app.get("arrow_vega_lite_chart")[0].proto.spec)["height"] >= 180
+        assert "cornerRadiusEnd" not in app.get("vega_lite_chart")[0].proto.spec
+        assert json.loads(app.get("vega_lite_chart")[0].proto.spec)["height"] >= 180
 
 
 def test_workflow_buttons_keep_dataset_configuration(monkeypatch):
@@ -254,7 +257,7 @@ def test_workflow_buttons_keep_dataset_configuration(monkeypatch):
         raise AssertionError(path)
 
     monkeypatch.setattr(Client, "get", fake_get)
-    app = AppTest.from_file("app.py")
+    app = AppTest.from_file(APP_PATH)
     app.query_params["page"] = "Dataset Intelligence"
     app.run()
     app.selectbox(key="task_type").select("regression").run()
@@ -300,7 +303,7 @@ def test_dataset_page_requests_and_renders_development_intelligence(monkeypatch)
         }
 
     monkeypatch.setattr(Client, "post", post)
-    app = AppTest.from_file("app.py")
+    app = AppTest.from_file(APP_PATH)
     app.query_params["page"] = "Dataset Intelligence"
     app.run()
     app.selectbox(key="target_column").select("target").run()
@@ -310,7 +313,7 @@ def test_dataset_page_requests_and_renders_development_intelligence(monkeypatch)
                                                 "task_type": "classification", "include_intelligence": True})]
     assert app.dataframe[0].value.iloc[0].to_dict() == {"x": 1, "y": 2, "target": "yes"}
     assert app.dataframe[1].value.iloc[0]["Missing rate"] == .05
-    assert len(app.get("arrow_vega_lite_chart")) == 3
+    assert len(app.get("vega_lite_chart")) == 3
     next(button for button in app.button if button.label.startswith("Validate and profile")).click().run()
     assert not app.dataframe
     app.button(key="next-page").click().run()
@@ -332,7 +335,7 @@ def test_model_selection_carries_from_predictions_to_monitoring(monkeypatch):
         raise AssertionError(path)
 
     monkeypatch.setattr(Client, "get", fake_get)
-    app = AppTest.from_file("app.py")
+    app = AppTest.from_file(APP_PATH)
     app.query_params["page"] = "Predictions"
     app.run()
     app.selectbox(key="prediction-model").select("model-b").run()
@@ -360,7 +363,7 @@ def test_completed_experiment_context_follows_workflow(monkeypatch):
         return next(item for item in experiments if path.endswith(item["id"]))
 
     monkeypatch.setattr(Client, "get", fake_get)
-    app = AppTest.from_file("app.py")
+    app = AppTest.from_file(APP_PATH)
     app.query_params["page"] = "Experiment Studio"
     app.run()
     app.selectbox(key="experiment_picker").select("e2").run()
@@ -386,7 +389,7 @@ def test_evaluation_requires_explicit_selection_when_active_experiment_is_pendin
         return next(item for item in experiments if path.endswith(item["id"]))
 
     monkeypatch.setattr(Client, "get", fake_get)
-    app = AppTest.from_file("app.py")
+    app = AppTest.from_file(APP_PATH)
     app.query_params["page"] = "Experiment Studio"
     app.run()
     assert app.selectbox(key="experiment_picker").value == "pending"
@@ -420,12 +423,12 @@ def test_optuna_history_distinguishes_complete_and_pruned_trials(monkeypatch):
     }
     endpoints = {"/ready": {"status": "ready"}, "/v1/experiments": [item], "/v1/experiments/e1": item}
     monkeypatch.setattr(Client, "get", lambda self, path: endpoints[path])
-    app = AppTest.from_file("app.py")
+    app = AppTest.from_file(APP_PATH)
     app.query_params["page"] = "Experiment Studio"
     app.run()
     assert not app.exception
     assert [metric.value for metric in app.metric] == ["0.8000", "0.7200", "0.7000"]
-    assert len(app.get("arrow_vega_lite_chart")) == 2
+    assert len(app.get("vega_lite_chart")) == 2
     summary = next(table.value for table in app.dataframe if "State" in table.value)
     assert summary["State"].tolist() == ["Completed", "Pruned", "Failed", "Completed"]
     assert summary["CV score"].isna().tolist() == [False, True, True, False]
@@ -482,7 +485,7 @@ def test_explanation_keeps_all_features_and_uses_output_specific_warning(monkeyp
         "output_space": space, "max_additivity_error": 1e-8, "sample_rows": 20,
         "features": [{"name": name, "value": i / 100} for i, name in enumerate(names)],
     })
-    app = AppTest.from_file("app.py")
+    app = AppTest.from_file(APP_PATH)
     app.query_params["page"] = "Explainability"
     app.run()
     next(button for button in app.button if button.label == "Compute global importance").click().run()
@@ -491,7 +494,7 @@ def test_explanation_keeps_all_features_and_uses_output_specific_warning(monkeyp
     assert "not causation" in warning
     assert ("Log-odds" in warning) == log_odds
     assert set(app.dataframe[0].value["Feature"]) == set(names)
-    spec = json.loads(app.get("arrow_vega_lite_chart")[0].proto.spec)
+    spec = json.loads(app.get("vega_lite_chart")[0].proto.spec)
     assert set(spec["encoding"]["y"]["sort"]) == set(names)
 
 
@@ -541,7 +544,7 @@ def test_registry_rollback_requires_earlier_version_and_fresh_confirmation(monke
         return {"alias": "champion", "version": "1"}
 
     monkeypatch.setattr(Client, "post", post)
-    app = AppTest.from_file("app.py")
+    app = AppTest.from_file(APP_PATH)
     app.query_params["page"] = "Model Registry"
     app.run()
     app.checkbox[0].check().run()

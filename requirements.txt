@@ -1,8 +1,2 @@
-streamlit
-pandas
-numpy
-scikit-learn
-matplotlib
-joblib
-xgboost
-scipy
+# Compatibility entry point. Use the platform lock for reproducible installs.
+-r requirements.in

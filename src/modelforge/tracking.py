@@ -22,6 +22,26 @@ class TrackingError(RuntimeError):
     """Tracking or registry state could not be safely verified."""
 
 
+def _save_tracking_model(pipeline, directory: Path) -> None:
+    import mlflow.sklearn
+
+    # The pipeline was constructed and fitted locally. Limit Skops to ModelForge's
+    # categorical transformer and the types used by its supported estimators.
+    mlflow.sklearn.save_model(
+        pipeline, str(directory), pip_requirements=[],
+        serialization_format="skops",
+        skops_trusted_types=[
+            "builtins.bytearray",
+            "modelforge.preprocess._categorical_to_object",
+            "numpy.dtype",
+            "sklearn.tree._tree.Tree",
+            "xgboost.core.Booster",
+            "xgboost.sklearn.XGBClassifier",
+            "xgboost.sklearn.XGBRegressor",
+        ],
+    )
+
+
 def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -138,10 +158,9 @@ class MLflowTracker:
             self._child(run_id, f"trial:{trial['number']}", trial)
         # Save the exact evaluated in-memory pipeline in MLflow's sklearn flavor;
         # the trusted bundle remains the inference source.
-        import mlflow.sklearn
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp) / "model"
-            mlflow.sklearn.save_model(bundle["pipeline"], str(directory), pip_requirements=[])
+            _save_tracking_model(bundle["pipeline"], directory)
             model_hash = _tree_sha(directory)
             self.client.log_artifacts(run_id, str(directory), "model")
         name = f"modelforge-{report['config']['task_type']}"

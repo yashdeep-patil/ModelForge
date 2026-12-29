@@ -133,6 +133,9 @@ def test_startup_recovery(tmp_path, monkeypatch):
 
 def test_upload_and_transport_limits(setup):
     client, _ = setup
+    malformed = client.post("/v1/datasets", headers={"content-length": "unknown"})
+    assert malformed.status_code == 400
+    assert malformed.json()["error"]["request_id"] == malformed.headers["x-request-id"]
     response = client.post("/v1/datasets", content=b"x", headers={"content-length": str(22 * 1024 * 1024)})
     assert response.status_code == 413
     assert response.headers["x-request-id"]

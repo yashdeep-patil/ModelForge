@@ -19,7 +19,7 @@ from typing import Any, Literal
 
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, HTTPException, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -34,6 +34,7 @@ from modelforge.monitoring import aggregate
 from modelforge.runtime_config import sqlite_url, validate_runtime_databases
 from modelforge.service import RunConfig, load_run_model, run_automl
 from api.holdout import HoldoutReservations, read_upload, split_upload
+from api.request_limits import RequestBudget
 
 
 class ExperimentRequest(BaseModel):
@@ -132,30 +133,7 @@ def create_app(database_url: str | None = None, runtime_root: Path | None = None
     app.state.engine = engine
     app.state.sessions = sessions
     app.state.tracker = tracker
-
-    @app.middleware("http")
-    async def request_id(request: Request, call_next):
-        request.state.request_id = uuid.uuid4().hex
-        # Bound the entire multipart request before Starlette can spool an
-        # arbitrarily large upload. Leave room for multipart envelope fields.
-        limit = AppConfig().max_csv_bytes + 1024 * 1024
-        length = request.headers.get("content-length")
-        if length and length.isdecimal() and int(length) > limit:
-            response = JSONResponse(status_code=413, content={"error": {"code": "request_too_large", "message": "Request exceeds size limit", "request_id": request.state.request_id}})
-            response.headers["X-Request-ID"] = request.state.request_id
-            return response
-        chunks, size = [], 0
-        async for chunk in request.stream():
-            size += len(chunk)
-            if size > limit:
-                response = JSONResponse(status_code=413, content={"error": {"code": "request_too_large", "message": "Request exceeds size limit", "request_id": request.state.request_id}})
-                response.headers["X-Request-ID"] = request.state.request_id
-                return response
-            chunks.append(chunk)
-        request._body = b"".join(chunks)
-        response = await call_next(request)
-        response.headers["X-Request-ID"] = request.state.request_id
-        return response
+    app.add_middleware(RequestBudget, max_bytes=AppConfig().max_csv_bytes + 1024 * 1024)
 
     @app.exception_handler(HTTPException)
     async def http_error(request, exc):
@@ -243,17 +221,17 @@ def create_app(database_url: str | None = None, runtime_root: Path | None = None
                 raise HTTPException(404, "Dataset not found")
             return {"id": item.id, "sha256": item.sha256, "size_bytes": item.size_bytes, "created_at": item.created_at}
 
-    def run_background(experiment_id: str, dataset_path: Path, dataset_hash: str, request: ExperimentRequest):
+    def run_background(experiment_id: str, request: ExperimentRequest):
         try:
             with sessions.begin() as session:
                 item = session.get(Experiment, experiment_id)
                 item.status = "running"
-            if dataset_path.is_symlink() or hashlib.sha256(dataset_path.read_bytes()).hexdigest() != dataset_hash:
-                raise ValueError("Stored dataset integrity check failed")
+                dataset = session.get(Dataset, item.dataset_id)
+            payload = read_upload(root, dataset)
             def record_run_id(run_id):
                 with sessions.begin() as session:
                     session.get(Experiment, experiment_id).mlflow_run_id = run_id
-            result = run_automl(dataset_path, target_column=request.target_column, excluded_columns=tuple(request.excluded_columns), positive_class=request.positive_class, config=request.run_config(), run_root=root / "runs", model_root=root / "models", tracker=tracker(), on_tracking_start=record_run_id)
+            result = run_automl(payload, target_column=request.target_column, excluded_columns=tuple(request.excluded_columns), positive_class=request.positive_class, config=request.run_config(), run_root=root / "runs", model_root=root / "models", tracker=tracker(), on_tracking_start=record_run_id)
             with sessions.begin() as session:
                 item = session.get(Experiment, experiment_id)
                 item.status = "completed"
@@ -291,8 +269,7 @@ def create_app(database_url: str | None = None, runtime_root: Path | None = None
                     raise HTTPException(404, "Dataset not found")
                 if dataset.path != dataset.id + ".csv":
                     raise HTTPException(500, "Invalid stored dataset path")
-                path, dataset_hash = uploads / dataset.path, dataset.sha256
-                recorded = reservations.recorded_split(dataset_hash)
+                recorded = reservations.recorded_split(dataset.sha256)
                 if recorded is not None:
                     try:
                         _, split = split_upload(read_upload(root, dataset), body.target_column,
@@ -307,7 +284,7 @@ def create_app(database_url: str | None = None, runtime_root: Path | None = None
                 session.flush()
         except IntegrityError:
             raise HTTPException(409, "An experiment is already active")
-        background.add_task(run_background, experiment_id, path, dataset_hash, body)
+        background.add_task(run_background, experiment_id, body)
         return {"id": experiment_id, "status": "queued"}
 
     def experiment_json(item):
@@ -451,7 +428,7 @@ def create_app(database_url: str | None = None, runtime_root: Path | None = None
         except Exception as exc:
             with sessions.begin() as session:
                 session.add(PredictionEvent(id=str(uuid.uuid4()), model_id=model_id, row_count=0, duration_ms=(time.perf_counter() - started) * 1000, status="error"))
-            if isinstance(exc, (ValidationError, ValueError)):
+            if isinstance(exc, ValidationError):
                 raise HTTPException(422, str(exc)) from exc
             raise
         with monitoring_lock:

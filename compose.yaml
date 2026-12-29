@@ -1,26 +1,35 @@
+x-runtime-security: &runtime-security
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:mode=1777"]
+
 services:
   api:
+    <<: *runtime-security
     build:
       context: .
       platforms: [linux/amd64]
-    image: modelforge:local
+    image: ${MODELFORGE_IMAGE:-modelforge:local}
     environment:
       MODELFORGE_RUNTIME_ROOT: /app/runtime
     volumes:
       - modelforge-runtime:/app/runtime
     ports:
-      - "127.0.0.1:8000:8000"
-      - "127.0.0.1:8501:8501"
-      - "127.0.0.1:5000:5000"
+      - "127.0.0.1:${MODELFORGE_API_PORT:-8000}:8000"
+      - "127.0.0.1:${MODELFORGE_DASHBOARD_PORT:-8501}:8501"
+      - "127.0.0.1:${MODELFORGE_MLFLOW_PORT:-5000}:5000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=5)"]
-      interval: 30s
+      interval: 10s
       timeout: 10s
       retries: 3
       start_period: 90s
     restart: unless-stopped
   mlflow:
-    image: modelforge:local
+    <<: *runtime-security
+    image: ${MODELFORGE_IMAGE:-modelforge:local}
     network_mode: service:api
     depends_on:
       api:
@@ -34,13 +43,14 @@ services:
     command: ["python", "-m", "modelforge.mlflow_server"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5)"]
-      interval: 30s
+      interval: 10s
       timeout: 10s
       retries: 3
       start_period: 90s
     restart: unless-stopped
   dashboard:
-    image: modelforge:local
+    <<: *runtime-security
+    image: ${MODELFORGE_IMAGE:-modelforge:local}
     network_mode: service:api
     depends_on:
       api:
@@ -50,13 +60,24 @@ services:
     environment:
       MODELFORGE_API_URL: http://127.0.0.1:8000
       STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+      HOME: /tmp
     command: ["python", "-m", "streamlit", "run", "app.py", "--server.address", "0.0.0.0", "--server.port", "8501", "--server.headless", "true"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=5)"]
-      interval: 30s
+      interval: 10s
       timeout: 10s
       retries: 3
       start_period: 60s
     restart: unless-stopped
+  migrate:
+    <<: *runtime-security
+    image: ${MODELFORGE_IMAGE:-modelforge:local}
+    profiles: [maintenance]
+    network_mode: none
+    environment:
+      MODELFORGE_RUNTIME_ROOT: /app/runtime
+    volumes:
+      - modelforge-runtime:/app/runtime
+    command: ["python", "-m", "modelforge.migrate_runtime"]
 volumes:
   modelforge-runtime:

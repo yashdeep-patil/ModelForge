@@ -40,7 +40,7 @@ def render(client):
     display = [{"Model": names.get(version["model_id"], "Verified model"), "Registry": registry_label(version["registry_name"]), "Version": version["registry_version"], "Role": ", ".join(role_map.get(version["model_id"], [])) or "Unassigned"} for version in versions]
     st.dataframe(pd.DataFrame(display), hide_index=True, width="stretch")
     with st.expander("Technical identifiers and checksums"):
-        st.dataframe(pd.DataFrame(versions), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(versions), hide_index=True, width="stretch")
     st.subheader("Change an alias")
     by_id = {version["model_id"]: version for version in versions}
     labels = {

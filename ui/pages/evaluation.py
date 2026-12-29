@@ -60,7 +60,7 @@ def render(client):
     metrics = metrics_table(evaluation)
     if not metrics.empty:
         with st.expander("All recorded metrics"):
-            st.dataframe(metrics, hide_index=True, use_container_width=True)
+            st.dataframe(metrics, hide_index=True, width="stretch")
     if classification:
         left, right = st.columns(2)
         with left:
@@ -114,8 +114,8 @@ def render(client):
         if rows:
             comparison = pd.DataFrame(rows)
             chart = alt.Chart(comparison).mark_bar(color="#178b82", height=26).encode(x=alt.X("CV mean:Q", title=f"Mean development {objective}"), y=alt.Y("Model:N", sort=None, title=None), tooltip=["Model", alt.Tooltip("CV mean:Q", format=".4f"), alt.Tooltip("CV std:Q", format=".4f")]).properties(height=180)
-            st.altair_chart(chart, use_container_width=True)
-            st.dataframe(comparison, hide_index=True, use_container_width=True)
+            st.altair_chart(chart, width="stretch")
+            st.dataframe(comparison, hide_index=True, width="stretch")
             if result.get("tuning") and not result["tuning"].get("default_retained", True):
                 st.caption("The selected configuration was tuned; the candidate row shows its default configuration's CV score.")
         else:

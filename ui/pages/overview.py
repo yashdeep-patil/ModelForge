@@ -21,7 +21,7 @@ def render(client):
             activity = [{"Experiment": experiment_title(by_id[item["id"]], show_date=False) if item["id"] in by_id else f"Experiment {len(data['recent']) - index}", "Status": item["status"].title(), "Created": short_date(item.get("created_at"))} for index, item in enumerate(data["recent"])]
             st.dataframe(pd.DataFrame(activity), hide_index=True, width="stretch")
             with st.expander("Activity identifiers"):
-                st.dataframe(pd.DataFrame(data["recent"]), hide_index=True, use_container_width=True)
+                st.dataframe(pd.DataFrame(data["recent"]), hide_index=True, width="stretch")
         else:
             st.info("No experiments yet. Upload a dataset to begin.")
     with right:
@@ -38,6 +38,6 @@ def render(client):
     st.caption("Previously recorded holdout results. These are historical evidence, not live experiments.")
     benchmarks = call(lambda: client.get("/v1/benchmarks"))
     if benchmarks:
-        st.dataframe(pd.DataFrame([{"Dataset": b["dataset"], "Algorithm": b["algorithm"], "Holdout rows": b["holdout_rows"], "Metric": "RMSE" if b["task_type"] == "regression" else "Macro F1", "Score": b["winner"].get("rmse" if b["task_type"] == "regression" else "macro_f1"), "Source": b["source"]} for b in benchmarks]), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame([{"Dataset": b["dataset"], "Algorithm": b["algorithm"], "Holdout rows": b["holdout_rows"], "Metric": "RMSE" if b["task_type"] == "regression" else "Macro F1", "Score": b["winner"].get("rmse" if b["task_type"] == "regression" else "macro_f1"), "Source": b["source"]} for b in benchmarks]), hide_index=True, width="stretch")
     elif benchmarks is not None:
         st.info("Recorded benchmark reports are unavailable.")

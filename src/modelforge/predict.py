@@ -21,8 +21,13 @@ def prepare_inference_frame(bundle: dict, rows: list[dict]) -> pd.DataFrame:
             value = row[key]
             if value is None:
                 continue
-            if kind == "numeric" and (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)):
-                raise ValidationError(f"Invalid numeric value for {key}")
+            if kind == "numeric":
+                try:
+                    finite = isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+                except OverflowError:
+                    finite = False
+                if not finite:
+                    raise ValidationError(f"Invalid numeric value for {key}")
             if kind == "categorical" and not isinstance(value, str):
                 raise ValidationError(f"Invalid categorical value for {key}")
             if kind == "boolean" and not isinstance(value, bool):

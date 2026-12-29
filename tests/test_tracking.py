@@ -4,11 +4,15 @@ import json
 from pathlib import Path
 
 import pytest
+import pandas as pd
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 
 from api.main import create_app
+from modelforge.models import make_classifier, make_regressor
+from modelforge.preprocess import make_estimator_pipeline
+from modelforge.tracking import _save_tracking_model
 
 
 @pytest.fixture
@@ -84,10 +88,26 @@ def test_registry_promotion_rollback_and_integrity(api, monkeypatch):
     tracking.client.create_model_version(ref1["registry_name"], version.source, ref1["run_id"])
     assert client.get("/v1/registry/versions").status_code == 409
     # MLflow model contents are checked against the independent application DB hash.
-    model_path = tracking.root / ref1["run_id"] / "artifacts" / "model" / "model.pkl"
+    model_path = tracking.root / ref1["run_id"] / "artifacts" / "model" / "model.skops"
     with open(model_path, "ab") as stream:
         stream.write(b"tampered")
     assert client.post("/v1/predict", json={"model_id": model1, "rows": rows}).status_code == 503
+
+
+@pytest.mark.parametrize(("factory", "algorithm"), [
+    (make_classifier, "random_forest"),
+    (make_classifier, "xgboost"),
+    (make_regressor, "random_forest"),
+    (make_regressor, "xgboost"),
+])
+def test_tracking_exports_tree_models_with_the_reviewed_skops_types(tmp_path, factory, algorithm):
+    features = pd.DataFrame({"number": range(12), "category": ["a", "b"] * 6})
+    target = [0, 1] * 6
+    estimator = factory(algorithm, {"n_estimators": 2})
+    model = make_estimator_pipeline(features, estimator).fit(features, target)
+    directory = tmp_path / "tracking-export"
+    _save_tracking_model(model, directory)
+    assert (directory / "model.skops").is_file()
 
 
 def test_failed_tracking_never_completes_or_registers(api, monkeypatch):
