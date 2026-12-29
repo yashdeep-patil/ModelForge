@@ -59,6 +59,29 @@ classification bundles and one regression bundle passed prediction and
 SHAP additivity checks with synthetic inputs. Two maintenance runs on
 the same isolated SQLite stores left the API ready.
 
+## MF-22 release security check
+
+On 2026-12-30 local time, PyPI listed Pillow 13.0.0 as its latest release.
+The maintainer advisory names 13.1.0 as the fix. The GitHub Advisory Database
+shows no patched version. The MF-22 strict scans each reported the same
+finding on the Linux and Windows locks, `GHSA-rr9w-vmjp-9cg9` (`CVE-2026-137940`), with an empty
+fixed-version list. Stable release approval remains pending.
+[PyPI release history](https://pypi.org/project/Pillow/#history) ·
+[Maintainer advisory](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9) ·
+[GitHub Advisory Database](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+
+The issue affects Pillow's ImageMath integer division or modulo on image
+pixels. The dataset upload path decodes UTF-8 CSV, batch prediction parses CSV
+into feature objects, and evaluation displays locally generated diagnostics.
+No ImageMath call or flow from a user-supplied image into ImageMath was
+identified in these paths. Restrict access to runtime files and keep the
+services private. Pillow remains installed and the strict audit continues
+to report the advisory.
+
+Once PyPI has a compatible patched wheel for each platform, regenerate the
+locks and repeat the strict scans, clean installs, portable tests, dashboard
+validation and Compose smoke before release approval.
+
 ## Regenerating and checking the locks
 
 Use uv 0.11.16. Run these commands in their respective platform

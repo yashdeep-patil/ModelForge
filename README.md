@@ -8,22 +8,22 @@ versions. The dashboard displays recorded results and bounded SHAP explanations.
 
 ## Run locally
 
-For container deployment, SQLite prerequisites, and CI limitations, see
-[docs/deployment.md](docs/deployment.md). Docker and live SQLite acceptance are
-environment-dependent and must be verified before use.
-Dependency advisories, infrastructure checks, coverage and release criteria
-remain under review; the current working tree is not yet accepted for release.
+ModelForge is intended for a trusted local workspace. Stable release approval
+is pending because of the [Pillow advisory](docs/dependency-security.md).
+See the [release checklist](RELEASE_CHECKLIST.md) for acceptance criteria.
 
-Use Python 3.12 and install the pinned dependencies from `requirements.in`.
-On Windows, using the existing `.venv312` environment:
+Use Python 3.12 and the hash-locked file for your operating system. On Windows
+AMD64, run these commands from the repository root for a new local workspace.
+For existing databases, follow the [backup and migration instructions](docs/deployment.md#native-windows) first.
 
 ```powershell
-.venv312\Scripts\python.exe -m pip install -r requirements.in
+py -3.12 -m venv .venv312
+.venv312\Scripts\python.exe -m pip install --require-hashes --only-binary=:all: -r requirements.windows.lock
 .venv312\Scripts\python.exe -m pip install --no-deps -e .
-# Back up existing stores, then apply application migrations.
+.venv312\Scripts\python.exe -m pip check
 .venv312\Scripts\python.exe -m alembic upgrade head
-# For a new, empty MLflow store only; never initialize over existing data:
-# .venv312\Scripts\python.exe -m modelforge.init_mlflow
+# New, empty MLflow store only:
+.venv312\Scripts\python.exe -m modelforge.init_mlflow
 .\scripts\start_backend.ps1
 ```
 
@@ -42,8 +42,13 @@ untouched. Set
 `MODELFORGE_API_URL` to a loopback API URL if it is not on port 8000.
 Uploaded filenames and optional display names are kept only for the current
 dashboard session; existing datasets use generic date-based labels because the
-API does not retain filenames. For a workspace containing synthetic examples,
-set `MODELFORGE_DEMO_MODE=synthetic` to show an illustrative-data banner.
+API does not retain filenames. Set
+`MODELFORGE_DEMO_MODE=synthetic` in the dashboard process when working with
+synthetic examples. It adds an illustrative-data banner. The recorded benchmark
+cards still display historical results.
+
+Open `http://127.0.0.1:8501`. See [deployment](docs/deployment.md) for Linux and
+Docker startup, Codespaces port forwarding, and existing-store migrations.
 
 ## Workflow
 
@@ -60,6 +65,11 @@ feature drift; its assumptions and limitations are in
 must not be exposed to an untrusted network. The background worker is
 single-process and non-durable. Model bundles and MLflow artifacts must be
 access-controlled; checksums do not make untrusted serialized models safe.
+
+See [architecture](docs/architecture.md), the [HTTP API](docs/api.md),
+[testing and reproducibility](docs/testing.md), [troubleshooting](docs/troubleshooting.md),
+and the [changelog](CHANGELOG.md). [Historical benchmark methodology](docs/benchmarks.md)
+covers measured holdout results and their limitations.
 
 ## Repository layout
 

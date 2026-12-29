@@ -15,14 +15,20 @@ best_model.pkl
 *.pem
 *.p12
 *.pfx
+.aws/
+.ssh/
+secrets.toml
 
 # Python build and test caches
 *.pyo
 *.pyd
 .pytest_cache/
+.ruff_cache/
 .mypy_cache/
 .coverage
+.coverage.*
 htmlcov/
+test-results/
 build/
 dist/
 *.egg-info/
@@ -36,6 +42,7 @@ mlruns/
 data/raw/
 data/processed/
 reports/private/
+reports/audit/
 reports/*.private.*
 artifacts/
 models/

@@ -28,7 +28,8 @@ not expose this local demonstration to untrusted users or networks.
 ## Native Windows
 
 Use Python 3.12 and `.venv312`. Before migrations make consistent SQLite online
-backups of both stores and preserve the corresponding artifact directory. From
+backups of both stores and preserve the associated uploads, holdout
+reservations and artifacts. From
 the repository root run `.venv312\Scripts\python.exe -m alembic current` then
 `.venv312\Scripts\python.exe -m alembic upgrade head`. For an existing MLflow
 store verify its migration head before upgrading; do not initialize over it.
@@ -40,15 +41,39 @@ initializes it and refuses existing tables. Start the API with
 Stop foreground processes with Ctrl+C. Keep all local configuration and secrets
 out of Git. The current security audit still reports unresolved advisories.
 
+## Native Linux and Codespaces
+
+Use CPython 3.12 on AMD64. CI validates Python 3.12.16 on Ubuntu 24.04.
+For a new workspace, run these commands from the repository root:
+
+```bash
+python3.12 -m venv .venv312
+. .venv312/bin/activate
+python -m pip install --require-hashes --only-binary=:all: -r requirements.lock
+python -m pip install --no-deps -e .
+python -m pip check
+python -m alembic upgrade head
+# New, empty MLflow store only.
+python -m modelforge.init_mlflow
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+Activate the same environment in a second terminal and run
+`python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501`.
+An optional third terminal can run `python -m modelforge.mlflow_server`.
+In Codespaces, forward 8501 privately and forward 5000 privately if inspecting
+MLflow. Streamlit calls the API internally. For existing stores, follow
+[the backup and migration procedure](backend.md).
+
 ## Docker Compose
 
 The Linux AMD64 image uses the hash-locked Linux dependencies and a
 digest-pinned Python 3.12 base. Runtime services use UID 10001, read-only
 root filesystems, temporary storage under `/tmp`, and a writable runtime
 volume where needed.
-Docker Desktop must be running. Compose uses one persistent named volume for
-both distinct database files and trusted artifacts; it does not start an external
-database service. The API and MLflow share a network namespace with Streamlit,
+Use Docker Engine with Compose v2. On Windows, start Docker Desktop.
+Compose stores both database files and trusted artifacts in one persistent
+named volume. No external database service is required. The API and MLflow share a network namespace with Streamlit,
 and the published ports are bound to 127.0.0.1. Review backups before migration.
 Run the explicit migration service with the API and MLflow stopped. It
 upgrades the application schema and initializes only a genuinely empty
