@@ -1,3 +1,4 @@
+import altair as alt
 import streamlit as st
 import pandas as pd
 from ui.shared import call, heading, select_model
@@ -35,8 +36,8 @@ def render(client):
     st.subheader("Monitoring history")
     if data["history"]:
         st.dataframe(pd.DataFrame(data["history"]), hide_index=True, use_container_width=True)
-        st.line_chart(pd.DataFrame(data["history"]).set_index("date")[["requests", "rows", "errors"]])
+        st.altair_chart(alt.Chart(pd.DataFrame(data["history"]).melt(id_vars="date", value_vars=['requests', 'rows', 'errors'], var_name="Metric", value_name="Count")).mark_line(point={'size': 80}).encode(x=alt.X("date:T", title="Date"), y=alt.Y("Count:Q", scale=alt.Scale(domainMin=0)), color="Metric:N", tooltip=["date:T", "Metric:N", "Count:Q"]).properties(height=320).interactive(), use_container_width=True)
         st.caption("Daily drift alerts use the aggregate observations persisted on that day.")
-        st.line_chart(pd.DataFrame(data["history"]).set_index("date")[["warning_features", "critical_features"]])
+        st.altair_chart(alt.Chart(pd.DataFrame(data["history"]).melt(id_vars="date", value_vars=['warning_features', 'critical_features'], var_name="Metric", value_name="Count")).mark_line(point={'size': 80}).encode(x=alt.X("date:T", title="Date"), y=alt.Y("Count:Q", scale=alt.Scale(domainMin=0)), color="Metric:N", tooltip=["date:T", "Metric:N", "Count:Q"]).properties(height=320).interactive(), use_container_width=True)
     else:
         st.info("No prediction requests have been recorded for this model.")

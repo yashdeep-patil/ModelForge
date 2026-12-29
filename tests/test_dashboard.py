@@ -112,14 +112,24 @@ def test_new_experiment_becomes_selected(monkeypatch):
             return {"id": path.rsplit("/", 1)[-1], "status": "running", "config": {"task_type": "classification"}, "result": None}
         raise AssertionError(path)
     monkeypatch.setattr(Client, "get", fake_get)
-    monkeypatch.setattr(Client, "post", lambda self, path, payload=None, **kwargs: {"id": "new", "status": "queued"})
+    submitted = []
+
+    def fake_post(self, path, payload=None, **kwargs):
+        submitted.append(payload)
+        return {"id": "new", "status": "queued"}
+
+    monkeypatch.setattr(Client, "post", fake_post)
     app = AppTest.from_file("app.py", default_timeout=30)
     app.query_params["page"] = "Experiment Studio"
-    for key, value in {"dataset_id": "dataset", "target_column": "target", "excluded_columns": [], "task_type": "classification", "profile_context": ("dataset", "target", (), "classification"), "profile": {"labels": ["no", "yes"]}, "selected_experiment": "old", "experiment_picker": "old"}.items():
+    for key, value in {"dataset_id": "dataset", "target_column": "target", "excluded_columns": [], "task_type": "classification", "dataset_config_context": ("dataset", "target", (), "classification"), "profile_context": ("dataset", "target", (), "classification"), "profile": {"labels": ["no", "yes"]}, "selected_experiment": "old", "experiment_picker": "old"}.items():
         app.session_state[key] = value
     app.run()
     assert not app.exception
-    app.button[0].click().run()
+    next(w for w in app.checkbox if w.label == "Enable bounded Optuna tuning").set_value(True)
+    next(w for w in app.number_input if w.label == "Maximum trials").set_value(7)
+    next(w for w in app.button if w.label == "Start experiment").click().run()
+    assert submitted[-1]["tune"] is True
+    assert submitted[-1]["tuning_trials"] == 7
     assert not app.exception
     assert app.session_state["selected_experiment"] == "new"
 

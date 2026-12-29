@@ -7,7 +7,7 @@ def render(client):
     heading("Build / experiment studio", "Train with confidence", "Compare candidates on the same development folds, then evaluate the frozen selection once.")
     context = st.session_state.get("profile_context")
     profile = st.session_state.get("profile")
-    if not context or not profile or context != (st.session_state.get("dataset_id"), st.session_state.get("target_column"), tuple(st.session_state.get("excluded_columns", [])), st.session_state.get("task_type")):
+    if not context or not profile or context != st.session_state.get("dataset_config_context"):
         st.info("Validate a dataset in Dataset Intelligence before starting an experiment.")
     else:
         dataset, target, excluded, task = context
@@ -15,13 +15,36 @@ def render(client):
         label = dataset_labels(dataset_items).get(dataset, "Selected dataset")
         st.caption(f"{label} · Target: {target} · {task.title()} · 5 development folds")
         options = ["logistic_regression", "random_forest", "xgboost"] if task == "classification" else ["ridge", "random_forest", "xgboost"]
-        candidates = st.multiselect("Candidate models", options, default=options)
-        positive = st.selectbox("Positive class", profile["labels"]) if task == "classification" else None
-        tune = st.checkbox("Enable bounded Optuna tuning")
-        a, b = st.columns(2)
-        trials = a.number_input("Maximum trials", min_value=1, max_value=15, value=3, disabled=not tune)
-        budget = b.number_input("Soft training budget (seconds)", min_value=1, max_value=3600, value=600)
-        if st.button("Start experiment", type="primary", disabled=not candidates):
+        with st.form("experiment_configuration"):
+            candidates = st.multiselect(
+                "Candidate models", options, default=options
+            )
+            positive = st.selectbox(
+                "Positive class", profile["labels"]
+            ) if task == "classification" else None
+
+            tune = st.checkbox("Enable bounded Optuna tuning")
+
+            a, b = st.columns(2)
+            trials = a.number_input(
+                "Maximum trials",
+                min_value=1, max_value=15, value=5
+            )
+            budget = b.number_input(
+                "Soft training budget (seconds)",
+                min_value=1, max_value=3600, value=600
+            )
+
+            st.caption("Trials are used only when tuning is enabled.")
+
+            submitted = st.form_submit_button(
+                "Start experiment", type="primary"
+            )
+
+        if submitted and not candidates:
+            st.error("Select at least one candidate model.")
+
+        if submitted and candidates:
             payload = {"dataset_id": dataset, "target_column": target, "excluded_columns": list(excluded), "task_type": task, "positive_class": positive, "candidates": candidates, "tune": tune, "tuning_trials": trials, "budget_seconds": budget}
             result = call(lambda: client.post("/v1/experiments", payload))
             if result:

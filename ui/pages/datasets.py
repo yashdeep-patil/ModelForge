@@ -46,9 +46,18 @@ def render(client):
     a.metric("Rows uploaded", structure["rows"])
     b.metric("Columns", structure["column_count"])
     st.caption("Only structural metadata is shown before the split. Feature statistics below are development-only.")
+    saved = st.session_state.get("dataset_config_context")
+    if saved and saved[0] == selected:
+        st.session_state.setdefault("target_column", saved[1])
+        st.session_state.setdefault("excluded_columns", list(saved[2]))
+        st.session_state.setdefault("task_type", saved[3])
+
     task = st.selectbox("Task type", ["classification", "regression"], key="task_type")
     target = st.selectbox("Target column", structure["columns"], index=None, placeholder="Select the column to predict", key="target_column")
     excluded = st.multiselect("Exclude columns", [c for c in structure["columns"] if c != target], key="excluded_columns")
+    st.session_state["dataset_config_context"] = (
+        selected, target, tuple(excluded), task
+    )
     if not target:
         st.caption("Choose a target column to enable validation.")
     if st.button("Validate and profile development data", disabled=not target, type="primary"):

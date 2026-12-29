@@ -15,7 +15,7 @@ html,body,[class*="css"],.stApp { font-family: 'Segoe UI', sans-serif; }
 [data-testid="stSidebar"] [data-testid="stRadio"] label:hover { background: #1d3249; }
 .block-container { padding-top: 2.8rem; padding-bottom: 2rem; max-width: 1380px; }
 [data-testid="stHeader"] { background: #f6f8fb; }
-[data-testid="stToolbar"], #MainMenu, footer { visibility: hidden; }
+footer { visibility: hidden; }
 h1,h2,h3 { font-family: 'Segoe UI', sans-serif; letter-spacing: -.035em; color:#10213a; }
 h1 { font-size: 2rem !important; }
 [data-testid="stMetric"] { background:white; border:1px solid #e5eaf2; border-radius:14px; padding: 1rem 1.15rem; box-shadow: 0 3px 14px rgba(21,39,65,.035); }
