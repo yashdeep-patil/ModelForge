@@ -25,6 +25,11 @@ Run exactly one API process. MLflow and application updates are not a single
 transaction. Neither service provides authentication: bind to loopback and do
 not expose this local demonstration to untrusted users or networks.
 
+## Public synthetic demo
+
+The Streamlit Community Cloud preview uses a separate entry point and
+dependency set. See [Cloud deployment and publication gates](streamlit-cloud.md).
+
 ## Native Windows
 
 Use Python 3.12 and `.venv312`. Before migrations make consistent SQLite online

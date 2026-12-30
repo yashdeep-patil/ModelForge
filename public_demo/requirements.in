@@ -1,0 +1,17 @@
+# Demo-only inputs. Resolve against the reviewed Linux full-stack lock.
+altair
+httpx
+joblib
+matplotlib
+numpy
+optuna
+pandas
+pillow
+pyarrow
+pyyaml
+scikit-learn
+scipy
+shap
+streamlit
+threadpoolctl
+xgboost-cpu
