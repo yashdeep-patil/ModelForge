@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### MF-23 portfolio preparation
+
+- Expanded the README with architecture, verified historical benchmark results, eight workspace features, validation scope and the active release blocker.
+- Added a synthetic demonstration sequence, interview talking points, portfolio copy and a public hosting preparation checklist.
+- Public screenshots, cloud deployment, stable release approval and search indexing remain pending.
+
 ### MF-22 release preparation
 
 - Documented architecture, installation, deployment, API usage, testing,
