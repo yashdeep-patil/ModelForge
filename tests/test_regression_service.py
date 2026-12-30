@@ -11,6 +11,9 @@ def test_regression_end_to_end_and_explain(tmp_path):
     rows = ["id,value,kind,target"] + [f"{i},{i},{'a' if i % 2 else 'b'},{i * 2.5 + (i % 2)}" for i in range(60)]
     report = run_automl(("\n".join(rows) + "\n").encode(), target_column="target", excluded_columns=("id",), config=RunConfig(task_type="regression", candidates=("ridge",), tune=True, tuning_trials=1, budget_seconds=120), run_root=tmp_path / "runs", model_root=tmp_path / "models")
     assert report["status"] == "completed" and "rmse" in report["evaluation"]
+    assert {"residual_mean", "residual_std"} <= report["evaluation"].keys()
+    diagnostic = tmp_path / "runs" / report["run_id"] / "regression_diagnostics.png"
+    assert diagnostic.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
     bundle = load_run_model(tmp_path / "models", report["model_id"])
     assert bundle["schema"]["task_type"] == "regression"
     assert isinstance(predict_batch(bundle, [{"value": 10, "kind": "unseen"}])["predictions"][0], float)

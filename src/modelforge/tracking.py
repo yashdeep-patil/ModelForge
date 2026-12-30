@@ -22,6 +22,26 @@ class TrackingError(RuntimeError):
     """Tracking or registry state could not be safely verified."""
 
 
+def _save_tracking_model(pipeline, directory: Path) -> None:
+    import mlflow.sklearn
+
+    # The pipeline was constructed and fitted locally. Limit Skops to ModelForge's
+    # categorical transformer and the types used by its supported estimators.
+    mlflow.sklearn.save_model(
+        pipeline, str(directory), pip_requirements=[],
+        serialization_format="skops",
+        skops_trusted_types=[
+            "builtins.bytearray",
+            "modelforge.preprocess._categorical_to_object",
+            "numpy.dtype",
+            "sklearn.tree._tree.Tree",
+            "xgboost.core.Booster",
+            "xgboost.sklearn.XGBClassifier",
+            "xgboost.sklearn.XGBRegressor",
+        ],
+    )
+
+
 def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -52,12 +72,17 @@ def _scalars(value, prefix=""):
 
 
 class MLflowTracker:
-    def __init__(self, tracking_uri: str, artifact_root: Path):
+    def __init__(self, tracking_uri: str, artifact_root: Path, *, isolated_test: bool = False):
         # MLflow's optional emoji URL print fails on Windows non-UTF-8 consoles.
         os.environ.setdefault("MLFLOW_SUPPRESS_PRINTING_URL_TO_STDOUT", "true")
         parsed = urlparse(tracking_uri)
-        if parsed.username or parsed.password or parsed.scheme not in {"sqlite", "http", "https"} or (parsed.scheme in {"http", "https"} and parsed.hostname not in {"127.0.0.1", "localhost", "::1"}) or (parsed.scheme == "sqlite" and (not parsed.path or parsed.path.endswith(":memory:"))):
-            raise ValueError("MLflow URI must be a local SQLite database or loopback server")
+        if parsed.scheme != "sqlite" or not parsed.path or parsed.path.endswith(":memory:"):
+            raise ValueError("MLflow requires a local file-backed SQLite database")
+        from .database import make_engine
+        engine = make_engine(tracking_uri)
+        with engine.connect():
+            pass
+        engine.dispose()
         self.uri = tracking_uri
         self.root = Path(artifact_root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
@@ -133,10 +158,9 @@ class MLflowTracker:
             self._child(run_id, f"trial:{trial['number']}", trial)
         # Save the exact evaluated in-memory pipeline in MLflow's sklearn flavor;
         # the trusted bundle remains the inference source.
-        import mlflow.sklearn
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp) / "model"
-            mlflow.sklearn.save_model(bundle["pipeline"], str(directory), pip_requirements=[])
+            _save_tracking_model(bundle["pipeline"], directory)
             model_hash = _tree_sha(directory)
             self.client.log_artifacts(run_id, str(directory), "model")
         name = f"modelforge-{report['config']['task_type']}"

@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-import socket
+import sqlite3
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, Text, create_engine, event
+from sqlalchemy.engine import Engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
@@ -63,7 +64,26 @@ class PredictionEvent(Base):
     model_id: Mapped[str] = mapped_column(ForeignKey("model_artifacts.id"), index=True)
     row_count: Mapped[int] = mapped_column(Integer)
     duration_ms: Mapped[float] = mapped_column()
+    status: Mapped[str] = mapped_column(String(16), default="success", server_default="success")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class MonitoringReference(Base):
+    __tablename__ = "monitoring_references"
+    model_id: Mapped[str] = mapped_column(ForeignKey("model_artifacts.id"), primary_key=True)
+    dataset_hash: Mapped[str] = mapped_column(String(64))
+    split_hash: Mapped[str] = mapped_column(String(64))
+    profile_json: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class MonitoringObservation(Base):
+    __tablename__ = "monitoring_observations"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    model_id: Mapped[str] = mapped_column(ForeignKey("model_artifacts.id"), index=True)
+    row_count: Mapped[int] = mapped_column(Integer)
+    counts_json: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
 
 
 class RegistryAlias(Base):
@@ -75,27 +95,21 @@ class RegistryAlias(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
 
+@event.listens_for(Engine, "connect")
+def _configure_sqlite(connection, _):
+    if isinstance(connection, sqlite3.Connection):
+        cursor = connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA busy_timeout=30000")
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.close()
+
+
 def make_engine(url: str):
     parsed = make_url(url)
-    if parsed.get_backend_name() == "mssql":
-        options = {key.lower(): str(value) for key, value in parsed.query.items()}
-        for part in options.get("odbc_connect", "").split(";"):
-            key, separator, value = part.partition("=")
-            if separator:
-                options[key.strip().lower()] = value.strip().strip("{}")
-        if options.get("encrypt", "").lower() not in {"yes", "true", "mandatory", "strict"}:
-            raise ValueError("SQL Server connections require Encrypt=yes or Encrypt=strict")
-        if options.get("trustservercertificate", "no").lower() in {"yes", "true", "1"}:
-            host = (options.get("server") or parsed.host or "").split("\\")[0].split(",")[0].lower()
-            if host not in {"localhost", "127.0.0.1", "::1", socket.gethostname().lower()}:
-                raise ValueError("TrustServerCertificate is permitted only for the local machine")
-    engine = create_engine(url, pool_pre_ping=True, connect_args={"check_same_thread": False} if url.startswith("sqlite") else {})
-    if engine.dialect.name == "sqlite":
-        @event.listens_for(engine, "connect")
-        def foreign_keys(connection, _):
-            cursor = connection.cursor()
-            cursor.execute("PRAGMA foreign_keys=ON")
-            cursor.close()
+    if parsed.get_backend_name() != "sqlite" or not parsed.database or parsed.database == ":memory:":
+        raise ValueError("Only file-backed SQLite databases are supported")
+    engine = create_engine(url, pool_pre_ping=True, connect_args={"check_same_thread": False, "timeout": 30})
     return engine
 
 
